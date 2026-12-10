@@ -52,24 +52,24 @@ export default function Pengaduan() {
 						<h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
 							Pengaduan saya
 						</h1>
-						<p className="mt-3 text-zinc-400">
+						<p className="mt-3 text-muted-foreground">
 							Pantau status setiap laporan yang pernah Anda sampaikan.
 						</p>
 					</div>
 					<Link
 						href="/pengaduan/baru"
-						className="inline-flex items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition hover:bg-zinc-200"
+						className="inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background transition hover:bg-foreground/90"
 					>
 						<span className="text-lg leading-none">+</span> Buat pengaduan
 					</Link>
 				</div>
 
 				{/* Ringkasan */}
-				<div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-white/10 bg-white/10 lg:grid-cols-4">
+				<div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border lg:grid-cols-4">
 					{ringkasan.map((r) => (
-						<div key={r.label} className="bg-[#0f0f11] p-6">
+						<div key={r.label} className="bg-card p-6">
 							<p className="text-3xl font-semibold tracking-tight">{r.nilai}</p>
-							<p className="mt-1.5 text-sm text-zinc-500">{r.label}</p>
+							<p className="mt-1.5 text-sm text-muted-foreground">{r.label}</p>
 						</div>
 					))}
 				</div>
@@ -84,13 +84,13 @@ export default function Pengaduan() {
 								onClick={() => setStatus(s)}
 								className={`shrink-0 rounded-full border px-4 py-2 text-sm transition ${
 									status === s
-										? 'border-white bg-white text-black'
-										: 'border-white/10 text-zinc-400 hover:border-white/25 hover:text-white'
+										? 'border-foreground bg-foreground text-background'
+										: 'border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground'
 								}`}
 							>
 								{s}
 								<span
-									className={`ml-2 text-xs ${status === s ? 'text-black/60' : 'text-zinc-600'}`}
+									className={`ml-2 text-xs ${status === s ? 'text-background/70' : 'text-muted-foreground/80'}`}
 								>
 									{hitung[s] || 0}
 								</span>
@@ -102,40 +102,42 @@ export default function Pengaduan() {
 						value={cari}
 						onChange={(e) => setCari(e.target.value)}
 						placeholder="Cari judul, nomor tiket, kecamatan..."
-						className="w-full rounded-full border border-white/10 bg-white/4 px-5 py-2.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-white/30 lg:w-80"
+						className="w-full rounded-full border border-input bg-background px-5 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-ring lg:w-80 dark:bg-input/30"
 					/>
 				</div>
 
 				{/* Daftar */}
-				<div className="mt-6 overflow-hidden rounded-2xl border border-white/10 bg-[#111113]">
+				<div className="mt-6 overflow-hidden rounded-2xl border border-border bg-card">
 					{tampil.length === 0 ? (
 						<div className="px-6 py-20 text-center">
 							<p className="text-lg font-medium">
 								Tidak ada pengaduan ditemukan
 							</p>
-							<p className="mt-2 text-sm text-zinc-500">
+							<p className="mt-2 text-sm text-muted-foreground">
 								Coba ubah filter atau kata kunci pencarian.
 							</p>
 						</div>
 					) : (
-						<ul className="divide-y divide-white/5">
+						<ul className="divide-y divide-border">
 							{tampil.map((p) => (
 								<li key={p.id}>
 									<Link
 										href={`/pengaduan/${p.id}`}
-										className="flex flex-col gap-3 px-6 py-5 transition hover:bg-white/3 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+										className="flex flex-col gap-3 px-6 py-5 transition hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
 									>
 										<div className="min-w-0">
-											<p className="truncate font-medium text-zinc-100">
+											<p className="truncate font-medium text-foreground">
 												{p.judul}
 											</p>
-											<p className="mt-1 text-xs text-zinc-500">
+											<p className="mt-1 text-xs text-muted-foreground">
 												<span className="font-mono">{p.id}</span> · {p.kategori}{' '}
 												· Kec. {p.kecamatan} · {p.tanggal}
 											</p>
 										</div>
 										<div className="flex shrink-0 items-center gap-4">
-											<span className="text-xs text-zinc-500">{p.sisaSla}</span>
+											<span className="text-xs text-muted-foreground">
+												{p.sisaSla}
+											</span>
 											<Badge
 												variant={
 													p.status === 'Diterima'
@@ -153,7 +155,7 @@ export default function Pengaduan() {
 											</Badge>
 											<span
 												aria-hidden
-												className="hidden text-zinc-600 sm:inline"
+												className="hidden text-muted-foreground sm:inline"
 											>
 												→
 											</span>

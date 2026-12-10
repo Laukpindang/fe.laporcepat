@@ -42,9 +42,9 @@ import {
 const deltaTextStyle = (delta: number | null) => {
 	return delta
 		? delta < 0
-			? 'text-red-600'
-			: 'text-green-600'
-		: 'text-yellow-300'
+			? 'text-destructive'
+			: 'text-success'
+		: 'text-warning'
 }
 
 const formatDeltaText = (s: DashboardSummaryItem) => {
@@ -58,11 +58,11 @@ export default function AdminDashboard() {
 	return (
 		<div className="my-5 flex flex-col gap-3">
 			<p className="font-semibold text-3xl">Dashboard Admin</p>
-			<p className="text-zinc-500">
+			<p className="text-muted-foreground">
 				Ringkasan laporan dan statistik layanan pengaduan Kabupaten Bandung.
 			</p>
 
-			<Card className="mt-8 mb-4 w-full grid grid-cols-4 py-0 border border-zinc-600">
+			<Card className="mt-8 mb-4 w-full grid grid-cols-4 py-0 border border-border">
 				{dashboardRingkasan.map((s) => {
 					const delta = formatDeltaText(s)
 					return (
@@ -71,7 +71,7 @@ export default function AdminDashboard() {
 								<p className="font-semibold text-2xl">
 									{s.value.toLocaleString('id-ID')} {upCaseFirstLetter(s.unit)}
 								</p>
-								<p className="text-zinc-500">{s.label}</p>
+								<p className="text-muted-foreground">{s.label}</p>
 								<p className={`${deltaTextStyle(s.delta)}`}>{delta}</p>
 							</div>
 						</div>
@@ -103,7 +103,7 @@ export default function AdminDashboard() {
 									<TableRow key={a.id}>
 										<TableCell className="flex justify-between items-center">
 											<p>{a.pesan}</p>
-											<p className="text-zinc-500">{a.waktu}</p>
+											<p className="text-muted-foreground">{a.waktu}</p>
 										</TableCell>
 									</TableRow>
 								))}
@@ -279,11 +279,11 @@ function DistributionChart() {
 
 	const grandTotal = data.reduce((sum, d) => sum + d.total, 0)
 	const statusColor: Record<string, string> = {
-		Selesai: 'bg-emerald-500',
-		Diproses: 'bg-blue-500',
-		Diverifikasi: 'bg-amber-500',
-		Diterima: 'bg-slate-400',
-		Ditolak: 'bg-red-500'
+		Selesai: 'bg-success',
+		Diproses: 'bg-info',
+		Diverifikasi: 'bg-warning',
+		Diterima: 'bg-muted-foreground',
+		Ditolak: 'bg-destructive'
 	}
 
 	return (

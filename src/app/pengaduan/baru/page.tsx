@@ -29,9 +29,9 @@ interface IBagian {
 
 function Bagian({ no, judul, children }: IBagian) {
 	return (
-		<section className="rounded-2xl border border-white/10 p-6 sm:p-8">
+		<section className="rounded-2xl border border-border bg-card p-6 sm:p-8">
 			<div className="mb-6 flex items-center gap-3">
-				<span className="flex h-7 w-7 items-center justify-center rounded-full bg-white/10 text-xs text-zinc-300">
+				<span className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-xs text-muted-foreground">
 					{no}
 				</span>
 				<h2 className="text-lg font-medium">{judul}</h2>
@@ -100,10 +100,10 @@ export default function PengaduanBaruPage() {
 			<div className="relative flex min-h-screen items-center justify-center overflow-hidden px-6 pb-24 pt-28">
 				<div
 					aria-hidden
-					className="pointer-events-none absolute inset-x-0 top-0 h-120 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(52,211,153,0.15),transparent_70%)]"
+					className="pointer-events-none absolute inset-x-0 top-0 h-120 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,color-mix(in_oklab,var(--success)_15%,transparent),transparent_70%)]"
 				/>
-				<div className="relative w-full max-w-lg rounded-2xl border border-white/10 bg-[#111113] p-10 text-center">
-					<div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
+				<div className="relative w-full max-w-lg rounded-2xl border border-border bg-card p-10 text-center">
+					<div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-success/15 text-success">
 						<svg
 							viewBox="0 0 20 20"
 							className="h-7 w-7"
@@ -120,17 +120,17 @@ export default function PengaduanBaruPage() {
 					<h1 className="mt-6 text-3xl font-semibold tracking-tight">
 						Pengaduan terkirim
 					</h1>
-					<p className="mt-3 text-zinc-400">
+					<p className="mt-3 text-muted-foreground">
 						Laporan Anda sudah kami terima dan akan segera diverifikasi oleh
 						petugas.
 					</p>
-					<p className="mt-6 inline-block rounded-full border border-white/10 bg-white/4 px-4 py-2 font-mono text-sm text-zinc-300">
+					<p className="mt-6 inline-block rounded-full border border-border bg-muted/50 px-4 py-2 font-mono text-sm text-foreground">
 						Nomor tiket: PGD-2610-0143
 					</p>
 					<div className="mt-8 flex flex-col gap-3 sm:flex-row sm:justify-center">
 						<Link
 							href="/pengaduan"
-							className="rounded-full bg-white px-6 py-3 text-sm font-semibold text-black transition hover:bg-zinc-200"
+							className="rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background transition hover:bg-foreground/90"
 						>
 							Lihat pengaduan saya
 						</Link>
@@ -142,7 +142,7 @@ export default function PengaduanBaruPage() {
 								setDeskripsi('')
 								setFoto([])
 							}}
-							className="rounded-full border border-white/15 px-6 py-3 text-sm font-semibold text-white transition hover:bg-white/6"
+							className="rounded-full border border-border px-6 py-3 text-sm font-semibold text-foreground transition hover:bg-muted"
 						>
 							Buat pengaduan lain
 						</button>
@@ -157,14 +157,14 @@ export default function PengaduanBaruPage() {
 			<div className="relative mx-auto max-w-3xl">
 				<Link
 					href="/pengaduan"
-					className="text-sm text-zinc-500 transition hover:text-white"
+					className="text-sm text-muted-foreground transition hover:text-foreground"
 				>
 					← Pengaduan saya
 				</Link>
 				<h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">
 					Buat pengaduan
 				</h1>
-				<p className="mt-3 text-zinc-400">
+				<p className="mt-3 text-muted-foreground">
 					Ceritakan masalahnya sejelas mungkin agar petugas dapat
 					menindaklanjuti dengan cepat.
 				</p>
@@ -186,8 +186,8 @@ export default function PengaduanBaruPage() {
 										aria-pressed={aktif}
 										className={`flex flex-col items-start gap-3 rounded-xl border p-4 text-left text-sm transition ${
 											aktif
-												? 'border-white bg-white text-black'
-												: 'border-white/10 bg-white/3 text-zinc-300 hover:border-white/25 hover:bg-white/6'
+												? 'border-foreground bg-foreground text-background'
+												: 'border-border bg-muted/40 text-foreground hover:border-foreground/30 hover:bg-muted'
 										}`}
 									>
 										<svg
@@ -234,7 +234,7 @@ export default function PengaduanBaruPage() {
 									onChange={(e) => setDeskripsi(e.target.value)}
 									placeholder="Jelaskan apa yang terjadi, sejak kapan, dan dampaknya bagi warga sekitar."
 								/>
-								<p className="mt-1.5 text-right text-xs text-zinc-600">
+								<p className="mt-1.5 text-right text-xs text-muted-foreground">
 									{deskripsi.length}/1000
 								</p>
 							</div>
@@ -285,10 +285,10 @@ export default function PengaduanBaruPage() {
 									placeholder="Contoh: Depan Pasar Banjaran, Jl. Raya Banjaran"
 								/>
 							</div>
-							<div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-white/15 bg-white/2 px-6 py-10 text-center">
+							<div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-muted/30 px-6 py-10 text-center">
 								<svg
 									viewBox="0 0 24 24"
-									className="h-7 w-7 text-zinc-500"
+									className="h-7 w-7 text-muted-foreground"
 									fill="none"
 									stroke="currentColor"
 									strokeWidth="1.6"
@@ -299,12 +299,12 @@ export default function PengaduanBaruPage() {
 									<path d="M12 21s7-6.2 7-11.5a7 7 0 10-14 0C5 14.800 12 21 12 21z" />
 									<circle cx="12" cy="9.5" r="2.5" />
 								</svg>
-								<p className="text-sm text-zinc-400">
+								<p className="text-sm text-muted-foreground">
 									Peta untuk menandai titik lokasi akan tampil di sini.
 								</p>
 								<button
 									type="button"
-									className="rounded-full border border-white/15 px-5 py-2 text-sm text-zinc-200 transition hover:bg-white/6"
+									className="rounded-full border border-border px-5 py-2 text-sm text-foreground transition hover:bg-muted"
 								>
 									Gunakan lokasi saya
 								</button>
@@ -326,7 +326,7 @@ export default function PengaduanBaruPage() {
 							{foto.map((f, i) => (
 								<div
 									key={f.url}
-									className="group relative aspect-square overflow-hidden rounded-xl border border-white/10"
+									className="group relative aspect-square overflow-hidden rounded-xl border border-border"
 								>
 									<picture>
 										<img
@@ -359,14 +359,14 @@ export default function PengaduanBaruPage() {
 								<button
 									type="button"
 									onClick={() => inputFoto.current?.click()}
-									className="flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 bg-white/2 text-zinc-400 transition hover:border-white/30 hover:bg-white/5 hover:text-white"
+									className="flex aspect-square flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-muted/30 text-muted-foreground transition hover:border-foreground/30 hover:bg-muted/60 hover:text-foreground"
 								>
 									<span className="text-2xl leading-none">+</span>
 									<span className="text-xs">Tambah foto</span>
 								</button>
 							)}
 						</div>
-						<p className="mt-3 text-xs text-zinc-600">
+						<p className="mt-3 text-xs text-muted-foreground">
 							Maksimal {MAKS_UPLOAD_FOTO} foto, masing-masing hingga{' '}
 							{MAKS_UPLOAD_MB} MB (JPG, PNG, WEBP).
 						</p>
@@ -374,11 +374,11 @@ export default function PengaduanBaruPage() {
 
 					{/* Pernyataan & kirim */}
 					<div className="space-y-5 pt-2">
-						<Label className="flex items-start gap-2.5 text-sm text-zinc-400">
+						<Label className="flex items-start gap-2.5 text-sm text-muted-foreground">
 							<Input
 								type="checkbox"
 								required
-								className="mt-0.5 h-4 w-4 rounded border-white/20 bg-white/5 accent-white"
+								className="mt-0.5 h-4 w-4 rounded border-input bg-background accent-foreground dark:bg-input/30"
 							/>
 							<span>
 								Saya menyatakan bahwa laporan ini benar dan dapat
@@ -389,7 +389,7 @@ export default function PengaduanBaruPage() {
 						{errorDetail && (
 							<p
 								role="alert"
-								className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300"
+								className="rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive"
 							>
 								{errorDetail}
 							</p>
@@ -398,13 +398,13 @@ export default function PengaduanBaruPage() {
 						<div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
 							<Link
 								href="/pengaduan"
-								className="rounded-full border border-white/15 px-7 py-3 text-center text-sm font-semibold text-white transition hover:bg-white/6"
+								className="rounded-full border border-border px-7 py-3 text-center text-sm font-semibold text-foreground transition hover:bg-muted"
 							>
 								Batal
 							</Link>
 							<button
 								type="submit"
-								className="rounded-full bg-white px-8 py-3 text-sm font-semibold text-black transition hover:bg-zinc-200"
+								className="rounded-full bg-foreground px-8 py-3 text-sm font-semibold text-background transition hover:bg-foreground/90"
 							>
 								Kirim pengaduan
 							</button>

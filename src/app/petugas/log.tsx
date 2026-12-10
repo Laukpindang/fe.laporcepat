@@ -38,6 +38,17 @@ const filterItems: {
 	kecamatan: ['Semua Kecamatan', ...KECAMATAN_OPTIONS]
 }
 
+const statusVariant: Record<
+	string,
+	'outline' | 'default' | 'warning' | 'success' | 'destructive'
+> = {
+	Diterima: 'outline',
+	Diverifikasi: 'default',
+	Diproses: 'warning',
+	Selesai: 'success',
+	Ditolak: 'destructive'
+}
+
 export default function Log() {
 	const [selectedItem, setSelectedItem] = useState({
 		status: filterItems.status[0] || '',
@@ -81,13 +92,13 @@ export default function Log() {
 		<div className="my-5 flex flex-col gap-3">
 			<div className="flex flex-col gap-2 pb-8">
 				<p className="text-3xl font-semibold">Log Pengaduan</p>
-				<p className="text-zinc-500">
+				<p className="text-muted-foreground">
 					Catatan seluruh pengaduan yang pernah masuk, lengkap dengan pencarian
 					dan filter.
 				</p>
 			</div>
 
-			<Card className="border border-zinc-700/50 pb-0">
+			<Card className="border border-border pb-0">
 				<div className="px-8 pt-4 flex justify-start items-center gap-4">
 					<Input placeholder="Cari pengaduan..." className="w-1/3" />
 					{Object.keys(filterItems).map((filter) => (
@@ -108,12 +119,9 @@ export default function Log() {
 				</div>
 				<CardContent className="px-0">
 					<Card className=" py-0 my-0">
-						<Table
-							id="log-pengaduan-table"
-							className="w-full border border-zinc-700/50"
-						>
+						<Table id="log-pengaduan-table" className="w-full border border-border">
 							<TableHeader>
-								<TableRow className="text-zinc-400 font-semibold">
+								<TableRow className="text-muted-foreground font-semibold">
 									{Object.keys(DUMMY_PENGADUAN[0]).map((head) => {
 										if (head === 'kategori' || head === 'kecamatan') return null
 
@@ -123,7 +131,7 @@ export default function Log() {
 										return (
 											<TableHead
 												key={head}
-												className={`px-4 text-zinc-400 font-semibold text-md ${head === 'judul' ? 'w-1/3' : ''} ${head === 'tiket' ? 'w-1/8' : ''}`}
+												className={`px-4 text-muted-foreground font-semibold text-md ${head === 'judul' ? 'w-1/3' : ''} ${head === 'tiket' ? 'w-1/8' : ''}`}
 											>
 												{title}
 											</TableHead>
@@ -132,73 +140,52 @@ export default function Log() {
 								</TableRow>
 							</TableHeader>
 							<TableBody>
-								{activePageDatas().map((pengaduan) => {
-									const statusColor = {
-										Diterima: { bg: 'bg-blue-500/50', text: 'text-blue-100' },
-										Diverifikasi: {
-											bg: 'bg-yellow-500/50',
-											text: 'text-yellow-100'
-										},
-										Diproses: {
-											bg: 'bg-purple-500/50',
-											text: 'text-purple-100'
-										},
-										Selesai: { bg: 'bg-green-500/50', text: 'text-green-100' },
-										Ditolak: { bg: 'bg-red-500/50', text: 'text-red-100' }
-									}
-									return (
-										<TableRow key={pengaduan.tiket} className="text-zinc-300">
-											<TableCell className="px-4">
-												<p className="font-medium text-zinc-500 text-[12px]">
-													{pengaduan.tiket}
-												</p>
-											</TableCell>
-											<TableCell className="px-4 w-125 whitespace-normal wrap-break-word">
-												<p className="font-semibold text-lg wrap-normal">
-													{pengaduan.judul}
-												</p>
-												<p className="text-zinc-500 text-sm">
-													{pengaduan.kategori} • {pengaduan.kecamatan}
-												</p>
-											</TableCell>
-											<TableCell className="px-4">
-												<p className=" text-zinc-400">{pengaduan.pelapor}</p>
-											</TableCell>
-											<TableCell className="px-4">
-												<p className="font-medium text-zinc-400">
-													{pengaduan.opd ? pengaduan.opd : '-'}
-												</p>
-											</TableCell>
-											<TableCell className="px-4">
-												<p className="font-medium text-zinc-400">
-													{pengaduan.tanggal}
-												</p>
-											</TableCell>
-											<TableCell className="px-4">
-												<Badge
-													className={
-														statusColor[pengaduan.status].bg || 'bg-gray-500'
-													}
-												>
-													<span
-														className={
-															statusColor[pengaduan.status].text || 'text-white'
-														}
-													>
-														{pengaduan.status}
-													</span>
-												</Badge>
-											</TableCell>
-										</TableRow>
-									)
-								})}
+								{activePageDatas().map((pengaduan) => (
+									<TableRow key={pengaduan.tiket}>
+										<TableCell className="px-4">
+											<p className="font-medium text-muted-foreground text-[12px]">
+												{pengaduan.tiket}
+											</p>
+										</TableCell>
+										<TableCell className="px-4 w-125 whitespace-normal wrap-break-word">
+											<p className="font-semibold text-lg wrap-normal">
+												{pengaduan.judul}
+											</p>
+											<p className="text-muted-foreground text-sm">
+												{pengaduan.kategori} • {pengaduan.kecamatan}
+											</p>
+										</TableCell>
+										<TableCell className="px-4">
+											<p className="text-muted-foreground">
+												{pengaduan.pelapor}
+											</p>
+										</TableCell>
+										<TableCell className="px-4">
+											<p className="font-medium text-muted-foreground">
+												{pengaduan.opd ? pengaduan.opd : '-'}
+											</p>
+										</TableCell>
+										<TableCell className="px-4">
+											<p className="font-medium text-muted-foreground">
+												{pengaduan.tanggal}
+											</p>
+										</TableCell>
+										<TableCell className="px-4">
+											<Badge
+												variant={statusVariant[pengaduan.status] ?? 'secondary'}
+											>
+												{pengaduan.status}
+											</Badge>
+										</TableCell>
+									</TableRow>
+								))}
 							</TableBody>
 						</Table>
 						<div className="pb-4 px-8 flex items-center justify-between gap-4">
 							<div>
 								<p className="w-100 flex items-center gap-2 ">
 									Current Page:
-									<span className="text-start py-1 px-2 rounded-sm font-semibold border border-zinc-400">
+									<span className="text-start py-1 px-2 rounded-sm font-semibold border border-border">
 										{page}
 									</span>
 								</p>

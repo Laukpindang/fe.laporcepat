@@ -47,9 +47,9 @@ const chartConfig = {
 const deltaTextStyle = (delta: number | null) => {
 	return delta
 		? delta < 0
-			? 'text-red-600'
-			: 'text-green-600'
-		: 'text-yellow-300'
+			? 'text-destructive'
+			: 'text-success'
+		: 'text-warning'
 }
 
 const formatDeltaText = (s: SlaSummaryItem) => {
@@ -70,12 +70,12 @@ export default function SLA({ tabSwitch }: { tabSwitch: (e: string) => void }) {
 	return (
 		<div className="my-5 flex flex-col gap-3">
 			<p className="text-3xl font-semibold">Monitoring SLA</p>
-			<p className="text-zinc-500">
+			<p className="text-muted-foreground">
 				Statistik kinerja layanan: kecepatan respons, penyelesaian, dan
 				kepatuhan batas waktu.
 			</p>
 
-			<Card className="mt-8 mb-4 w-full grid grid-cols-4 py-0 border border-zinc-600">
+			<Card className="mt-8 mb-4 w-full grid grid-cols-4 py-0 border border-border">
 				{slaRingkasan.map((s) => {
 					const delta = formatDeltaText(s)
 					return (
@@ -84,7 +84,7 @@ export default function SLA({ tabSwitch }: { tabSwitch: (e: string) => void }) {
 								<p className="font-semibold text-2xl">
 									{s.value} {upCaseFirstLetter(s.unit)}
 								</p>
-								<p className="text-zinc-500">{s.label}</p>
+								<p className="text-muted-foreground">{s.label}</p>
 								<p className={`${deltaTextStyle(s.delta)}`}>{delta}</p>
 							</div>
 						</div>
@@ -136,20 +136,20 @@ export default function SLA({ tabSwitch }: { tabSwitch: (e: string) => void }) {
 				</Card>
 				<Card className="p-4">
 					<CardTitle>Standar SLA per Kategori</CardTitle>
-					<CardDescription className="text-zinc-500">
+					<CardDescription>
 						Batas waktu yang berlaku sejak pengaduan dinyatakan valid.
 					</CardDescription>
 					<CardContent className="px-0">
 						<Table>
 							<TableHeader>
-								<TableRow className="text-zinc-400 font-semibold">
-									<TableHead className="w-1/2 text-zinc-400 font-semibold text-md">
+								<TableRow className="text-muted-foreground font-semibold">
+									<TableHead className="w-1/2 text-muted-foreground font-semibold text-md">
 										Kategori
 									</TableHead>
-									<TableHead className="text-zinc-400 font-semibold text-md">
+									<TableHead className="text-muted-foreground font-semibold text-md">
 										Respons Hari
 									</TableHead>
-									<TableHead className="text-zinc-400 font-semibold text-md">
+									<TableHead className="text-muted-foreground font-semibold text-md">
 										Selesai
 									</TableHead>
 								</TableRow>
@@ -174,7 +174,7 @@ export default function SLA({ tabSwitch }: { tabSwitch: (e: string) => void }) {
 			<Card className="my-4 px-0">
 				<CardTitle className="px-8 text-xl flex flex-col gap-2">
 					<p>Kinerja per OPD</p>
-					<p className="text-sm font-normal text-zinc-400">
+					<p className="text-sm font-normal text-muted-foreground">
 						Dibandingkan dari jumlah pengaduan yang ditangani bulan ini.
 					</p>
 				</CardTitle>
@@ -182,16 +182,16 @@ export default function SLA({ tabSwitch }: { tabSwitch: (e: string) => void }) {
 					<Table>
 						<TableHeader>
 							<TableRow>
-								<TableHead className="w-1/3 text-zinc-400 font-semibold text-md">
+								<TableHead className="w-1/3 text-muted-foreground font-semibold text-md">
 									OPD
 								</TableHead>
-								<TableHead className="text-zinc-400 font-semibold text-md">
+								<TableHead className="text-muted-foreground font-semibold text-md">
 									Ditangani
 								</TableHead>
-								<TableHead className="text-zinc-400 font-semibold text-md">
+								<TableHead className="text-muted-foreground font-semibold text-md">
 									Rata-Rata Selesai
 								</TableHead>
-								<TableHead className="text-zinc-400 font-semibold text-md">
+								<TableHead className="text-muted-foreground font-semibold text-md">
 									Tepat Waktu
 								</TableHead>
 							</TableRow>
@@ -203,10 +203,7 @@ export default function SLA({ tabSwitch }: { tabSwitch: (e: string) => void }) {
 									<TableCell>{opd.ditangani}</TableCell>
 									<TableCell>{opd.rataRataSelesaiHari}</TableCell>
 									<TableCell className="grid grid-cols-[1fr_40px] items-center gap-10">
-										<Progress
-											value={opd.tepatWaktuPersen}
-											className={`text-amber-50`}
-										/>
+										<Progress value={opd.tepatWaktuPersen} />
 										{opd.tepatWaktuPersen} %
 									</TableCell>
 								</TableRow>
@@ -228,18 +225,16 @@ export default function SLA({ tabSwitch }: { tabSwitch: (e: string) => void }) {
 									<TableRow key={p.id}>
 										<TableCell
 											key={p.id}
-											className="p-2 border-b border-zinc-800 flex justify-between items-center"
+											className="p-2 border-b border-border flex justify-between items-center"
 										>
 											<div>
 												<p className="text-lg">{p.judul}</p>
-												<p className="text-zinc-500">
+												<p className="text-muted-foreground">
 													{p.id} • {p.opd}
 												</p>
 											</div>
-											<Badge className="bg-red-800/50">
-												<span className="text-red-400">
-													Terlambat {getKeterlambatan(p)} Hari
-												</span>
+											<Badge variant="destructive">
+												Terlambat {getKeterlambatan(p)} Hari
 											</Badge>
 										</TableCell>
 									</TableRow>

@@ -42,7 +42,7 @@ export default function ProfilePage() {
 	}
 
 	return (
-		<div className="relative min-h-screen overflow-hidden bg-[#0a0a0b] px-6 pb-24 pt-28 text-zinc-100 antialiased">
+		<div className="relative min-h-screen overflow-hidden px-6 pb-24 pt-28 antialiased">
 			<div className="flex justify-center items-start">
 				<Card className="w-240 h-full gap-5 px-2">
 					<CardHeader className="flex flex-col pt-4">

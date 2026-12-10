@@ -172,7 +172,7 @@ export default function AdminPengguna() {
 			<div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
 				<div className="flex flex-col gap-3">
 					<h1 className="text-3xl font-semibold">Manajemen pengguna</h1>
-					<p className="text-foreground/50">
+					<p className="text-muted-foreground">
 						Kelola akun masyarakat, petugas, dan admin.
 					</p>
 				</div>
@@ -187,7 +187,7 @@ export default function AdminPengguna() {
 				].map((r) => (
 					<div key={r.label} className="bg-card p-6">
 						<p className="text-3xl font-semibold tracking-tight">{r.nilai}</p>
-						<p className="mt-1.5 text-sm text-foreground/50">{r.label}</p>
+						<p className="mt-1.5 text-sm text-muted-foreground">{r.label}</p>
 					</div>
 				))}
 			</div>
@@ -273,9 +273,7 @@ export default function AdminPengguna() {
 									</span>
 									<div>
 										<p className="font-medium">{u.nama}</p>
-										<p className="text-xs text-accent-foreground/50">
-											{u.email}
-										</p>
+										<p className="text-xs text-muted-foreground">{u.email}</p>
 									</div>
 								</div>
 							</TableCell>
@@ -300,15 +298,15 @@ export default function AdminPengguna() {
 									</SelectContent>
 								</Select>
 							</TableCell>
-							<TableCell className="whitespace-nowrap px-4 py-4 text-foreground/70">
+							<TableCell className="whitespace-nowrap px-4 py-4 text-muted-foreground">
 								{u.bergabung}
 							</TableCell>
 							<TableCell className="px-4 py-4">
 								<span
-									className={`inline-flex items-center gap-2 text-xs ${u.aktif ? 'text-emerald-300' : 'text-foreground/50'}`}
+									className={`inline-flex items-center gap-2 text-xs ${u.aktif ? 'text-success' : 'text-muted-foreground'}`}
 								>
 									<span
-										className={`h-1.5 w-1.5 rounded-full ${u.aktif ? 'bg-emerald-400' : 'bg-foreground/50'}`}
+										className={`h-1.5 w-1.5 rounded-full ${u.aktif ? 'bg-success' : 'bg-muted-foreground'}`}
 									/>
 									{u.aktif ? 'Aktif' : 'Nonaktif'}
 								</span>
@@ -329,7 +327,7 @@ export default function AdminPengguna() {
 			{tampil.length === 0 && (
 				<div className="px-6 py-20 text-center">
 					<p className="text-lg font-medium">Tidak ada pengguna ditemukan</p>
-					<p className="mt-2 text-sm text-foreground/50">
+					<p className="mt-2 text-sm text-muted-foreground">
 						Coba ubah filter atau kata kunci pencarian.
 					</p>
 				</div>

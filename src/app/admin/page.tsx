@@ -9,7 +9,7 @@ const adminTabs = ['Dashboard', 'Manajemen Pengguna']
 
 export default function Admin() {
 	return (
-		<div className="relative min-h-screen overflow-hidden bg-[#0a0a0b] px-6 pb-24 pt-24 text-zinc-100 antialiased">
+		<div className="relative min-h-screen overflow-hidden px-6 pb-24 pt-24 antialiased">
 			<Tabs>
 				<TabsList>
 					{adminTabs.map((t) => (

@@ -12,7 +12,7 @@ export default function Petugas() {
 	const [activeTab, setActiveTab] = useState('Verifikasi')
 
 	return (
-		<div className="relative min-h-screen overflow-hidden bg-[#0a0a0b] px-6 pb-24 pt-24 text-zinc-100 antialiased">
+		<div className="relative min-h-screen overflow-hidden px-6 pb-24 pt-24 antialiased">
 			{/* Bagian tab untuk perpindahan halaman petugas, dengan value seperti yang ada pada petugasTabs*/}
 			<Tabs value={activeTab} onValueChange={setActiveTab}>
 				<TabsList className="w-1/3">
