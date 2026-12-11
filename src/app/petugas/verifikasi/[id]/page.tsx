@@ -57,18 +57,18 @@ export default function VerifikasiDetail() {
 	]
 
 	return (
-		<div className="relative min-h-screen overflow-hidden bg-[#0a0a0b] px-6 pb-24 pt-24 text-zinc-100 antialiased">
+		<div className="relative min-h-screen overflow-hidden px-6 pb-24 pt-24 antialiased">
 			<div className="flex flex-col gap-2 pb-8">
-				<p className="text-zinc-500">Detail Pengaduan</p>
+				<p className="text-muted-foreground">Detail Pengaduan</p>
 				<p className="text-3xl font-semibold">{pengaduan.judul}</p>
-				<p className="text-zinc-500">
+				<p className="text-muted-foreground">
 					{pengaduan.id} • {pengaduan.opd}
 				</p>
 			</div>
 
 			<div className="grid grid-cols-[1fr_0.8fr] gap-4">
-				<Card className="px-8 border border-zinc-800">
-					<div className="border-b border-zinc-700 pb-6">
+				<Card className="px-8 border border-border">
+					<div className="border-b border-border pb-6">
 						<div className="font-semibold text-xl pt-2 pb-4 flex justify-between">
 							<p>Uraian Pengaduan</p>
 							<Badge>{pengaduan.status}</Badge>
@@ -77,52 +77,54 @@ export default function VerifikasiDetail() {
 					</div>
 					<div className="grid grid-cols-2 gap-4">
 						<div className="grid grid-rows-2 ">
-							<p className="font-semibold text-zinc-500">Tanggal Kejadian</p>
+							<p className="font-semibold text-muted-foreground">
+								Tanggal Kejadian
+							</p>
 							<p>{formatShortMonthDate(pengaduan.tanggalMasuk)}</p>
 						</div>
 						<div className="grid grid-rows-2 ">
-							<p className="font-semibold text-zinc-500">Kecamatan</p>
+							<p className="font-semibold text-muted-foreground">Kecamatan</p>
 							<p>{pengaduan.kecamatan}</p>
 						</div>
 						<div className="col-span-2">
-							<p className="font-semibold text-zinc-500">Alamat</p>
+							<p className="font-semibold text-muted-foreground">Alamat</p>
 							<p>{pengaduan.alamat}</p>
 						</div>
 					</div>
 				</Card>
-				<Card className="px-4 border border-zinc-900">
-					<CardTitle className="pt-2 pb-4 border-b border-zinc-600">
+				<Card className="px-4 border border-border">
+					<CardTitle className="pt-2 pb-4 border-b border-border">
 						Foto Bukti
 					</CardTitle>
 					<CardContent className="h-full flex gap-2 overflow-x-auto">
-						<div className="w-50 h-[90%] shrink-0 border border-zinc-700"></div>
-						<div className="w-50 h-[90%] shrink-0 border border-zinc-700"></div>
-						<div className="w-50 h-[90%] shrink-0 border border-zinc-700"></div>
+						<div className="w-50 h-[90%] shrink-0 border border-border bg-muted/40"></div>
+						<div className="w-50 h-[90%] shrink-0 border border-border bg-muted/40"></div>
+						<div className="w-50 h-[90%] shrink-0 border border-border bg-muted/40"></div>
 					</CardContent>
 				</Card>
 
 				<div className="flex flex-col gap-4">
-					<Card className="px-8 py-6 border border-zinc-800">
+					<Card className="px-8 py-6 border border-border">
 						<CardTitle>Data Pelapor</CardTitle>
 						<CardContent className="grid grid-cols-3 px-0">
 							<div>
-								<p className="font-semibold text-zinc-500">Nama</p>
+								<p className="font-semibold text-muted-foreground">Nama</p>
 								<p>{akun?.nama}</p>
 							</div>
 							<div>
-								<p className="font-semibold text-zinc-500">Ponsel</p>
+								<p className="font-semibold text-muted-foreground">Ponsel</p>
 								<p>{akun?.nomorPonsel}</p>
 							</div>
 							<div>
-								<p className="font-semibold text-zinc-500">Email</p>
+								<p className="font-semibold text-muted-foreground">Email</p>
 								<p>{akun?.email}</p>
 							</div>
 						</CardContent>
 					</Card>
-					<Card className="px-8 py-6 border border-zinc-800">
+					<Card className="px-8 py-6 border border-border">
 						<CardTitle>Riwayat Status</CardTitle>
 						<CardContent className="grid grid-cols-3 px-0">
-							<p className="text-2xl font-semibold text-center text-zinc-600">
+							<p className="text-2xl font-semibold text-center text-muted-foreground">
 								in construction
 							</p>
 						</CardContent>
@@ -177,7 +179,7 @@ export default function VerifikasiDetail() {
 										<Textarea placeholder="Catatan yang diberikan kepada pelapor tindakan selanjutnya" />
 									</Field>
 								</div>
-								<Button className="w-full bg-zinc-100 text-zinc-950 my-2 py-2">
+								<Button className="w-full bg-foreground text-background hover:bg-foreground/90 my-2 py-2">
 									Verifikasi & Disposisikan
 								</Button>
 							</TabsContent>
@@ -206,7 +208,7 @@ export default function VerifikasiDetail() {
 										<Textarea placeholder="Catatan yang diberikan kepada pelapor tindakan selanjutnya" />
 									</Field>
 								</div>
-								<Button className="w-full bg-zinc-100 text-zinc-950 my-2 py-2 hover:bg-red-500/50">
+								<Button className="w-full bg-foreground text-background my-2 py-2 hover:bg-destructive hover:text-background">
 									Tolak
 								</Button>
 							</TabsContent>

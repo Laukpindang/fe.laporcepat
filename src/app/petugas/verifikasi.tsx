@@ -99,24 +99,24 @@ export default function Verifikasi() {
 		<div className="my-5 flex flex-col gap-3">
 			<div className="flex flex-col gap-2 pb-8">
 				<p className="text-3xl font-semibold">Dashboard verifikasi</p>
-				<p className="text-zinc-500">
+				<p className="text-muted-foreground">
 					Antrean pengaduan masuk yang perlu diverifikasi dan didisposisikan.
 				</p>
 			</div>
 
-			<Card className="grid grid-cols-4 py-0 border border-zinc-600/80">
+			<Card className="grid grid-cols-4 py-0 border border-border">
 				{Object.entries(statusVerifikasi).map(([status, pengaduan]) => (
 					<div
 						key={status}
-						className="py-4 flex flex-col items-center justify-center gap-2 border-l border-zinc-700"
+						className="py-4 flex flex-col items-center justify-center gap-2 border-l border-border"
 					>
-						<p className="text-zinc-500 font-semibold">{status}</p>
+						<p className="text-muted-foreground font-semibold">{status}</p>
 						<p className="text-2xl font-semibold">{pengaduan.length}</p>
 					</div>
 				))}
 			</Card>
 
-			<Card id="tabel-verifikasi" className="border border-zinc-700/50 pb-0">
+			<Card id="tabel-verifikasi" className="border border-border pb-0">
 				<div className="px-8 py-2 flex justify-start items-center gap-4">
 					<Input placeholder="Cari pengaduan..." className="w-1/3" />
 					{Object.keys(filterItems).map((filter) => (
@@ -137,19 +137,23 @@ export default function Verifikasi() {
 					<Card className=" py-0 my-0">
 						<Table id="log-pengaduan-table" className="w-full">
 							<TableHeader>
-								<TableRow className="text-zinc-400 font-semibold mx-10">
-									<TableHead className="text-zinc-400 px-4 w-1/3">
+								<TableRow className="text-muted-foreground font-semibold mx-10">
+									<TableHead className="text-muted-foreground px-4 w-1/3">
 										Pengaduan
 									</TableHead>
-									<TableHead className="text-zinc-400 w-1/6">
+									<TableHead className="text-muted-foreground w-1/6">
 										Kategori
 									</TableHead>
-									<TableHead className="text-zinc-400 w-1/6">Masuk</TableHead>
-									<TableHead className="text-zinc-400 w-1/6">
+									<TableHead className="text-muted-foreground w-1/6">
+										Masuk
+									</TableHead>
+									<TableHead className="text-muted-foreground w-1/6">
 										Sisa SLA
 									</TableHead>
-									<TableHead className="text-zinc-400 w-fit">Status</TableHead>
-									<TableHead className="text-zinc-400 w-fit">
+									<TableHead className="text-muted-foreground w-fit">
+										Status
+									</TableHead>
+									<TableHead className="text-muted-foreground w-fit">
 										Tindakan
 									</TableHead>
 								</TableRow>
@@ -176,11 +180,11 @@ export default function Verifikasi() {
 									const slaWarning = {
 										style: () => {
 											if (sisaSlaHari === 1001) {
-												return 'text-zinc-300/50'
+												return 'text-muted-foreground'
 											} else if (sisaSlaHari < 0) {
-												return 'text-red-500'
+												return 'text-destructive'
 											} else if (sisaSlaHari <= 2) {
-												return 'text-yellow-500'
+												return 'text-warning'
 											}
 										},
 										days: () => {
@@ -200,11 +204,11 @@ export default function Verifikasi() {
 												<p className="font-semibold text-md wrap-normal">
 													{pengaduan.judul}
 												</p>
-												<p className="text-zinc-500 text-sm">
+												<p className="text-muted-foreground text-sm">
 													{pengaduan.id} • {pengaduan.kecamatan}
 												</p>
 											</TableCell>
-											<TableCell className="font-medium text-zinc-400">
+											<TableCell className="font-medium text-muted-foreground">
 												{pengaduan.kategori}
 											</TableCell>
 											<TableCell>{formattedDate}</TableCell>
@@ -217,7 +221,7 @@ export default function Verifikasi() {
 											<TableCell>
 												<Button
 													variant={`outline`}
-													className=" text-white px-4 py-2  rounded-md hover:bg-blue-600 transition-colors"
+													className="px-4 py-2 rounded-md hover:bg-primary hover:text-primary-foreground transition-colors"
 													render={
 														<Link href={`/petugas/verifikasi/${pengaduan.id}`}>
 															Tinjau
@@ -233,12 +237,12 @@ export default function Verifikasi() {
 						</Table>
 
 						{loading && (
-							<div className="w-full text-center font-semibold text-zinc-500">
+							<div className="w-full text-center font-semibold text-muted-foreground">
 								Mengambil data...
 							</div>
 						)}
 						{error && (
-							<div className="w-full text-center font-semibold text-red-500">
+							<div className="w-full text-center font-semibold text-destructive">
 								gagal mengambil data!
 							</div>
 						)}
@@ -246,7 +250,7 @@ export default function Verifikasi() {
 							<div>
 								<p className="w-100 flex items-center gap-2 ">
 									Current Page:
-									<span className="text-start py-1 px-2 rounded-sm font-semibold border border-zinc-400">
+									<span className="text-start py-1 px-2 rounded-sm font-semibold border border-border">
 										{page}
 									</span>
 								</p>

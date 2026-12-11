@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 
@@ -17,6 +17,10 @@ export const metadata: Metadata = {
 		'Platform pelaporan, pemantauan, dan verifikasi keluhan fasilitas umum di kabupaten Bandung'
 }
 
+export const viewport: Viewport = {
+	colorScheme: 'light dark'
+}
+
 export default function RootLayout({ children }: LayoutProps<'/'>) {
 	return (
 		<html
@@ -27,7 +31,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
 			<body className="min-h-full flex flex-col px-3 md:px-4">
 				<ThemeProvider
 					attribute="class"
-					defaultTheme="dark"
+					defaultTheme="system"
 					enableSystem
 					disableTransitionOnChange
 				>

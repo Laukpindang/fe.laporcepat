@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
+import { ThemeToggle } from './theme-toggle'
 import { Separator } from './ui/separator'
 
 export default function Header() {
@@ -26,7 +27,7 @@ export default function Header() {
 		<header className="px-5 py-2 flex items-center justify-between">
 			<div>
 				<h1 className="text-xl font-bold">LAPORCEPAT</h1>
-				<p className="text-sm text-accent-foreground/50">KABUPATEN BANDUNG</p>
+				<p className="text-sm text-muted-foreground">KABUPATEN BANDUNG</p>
 			</div>
 			<nav className="flex items-center gap-3">
 				<Link href="/">Beranda</Link>
@@ -49,6 +50,7 @@ export default function Header() {
 						<Link href="/register">Daftar</Link>
 					</>
 				)}
+				<ThemeToggle />
 			</nav>
 		</header>
 	)
