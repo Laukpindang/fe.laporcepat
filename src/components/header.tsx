@@ -5,8 +5,10 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { logout } from '@/server/auth'
 import { GovBrandLockup } from './gov-emblem'
 import { ThemeToggle } from './theme-toggle'
+import { toast } from './ui/toast'
 
 function HeaderFallback() {
 	return (
@@ -58,13 +60,17 @@ function HeaderInner() {
 		}
 	}, [pathname])
 
-	const handleLogout = () => {
-		localStorage.removeItem('laporcepat-logged')
-		localStorage.removeItem('laporcepat-role')
-		setLogged(false)
-		setRole(null)
-		window.dispatchEvent(new Event('laporcepat-auth'))
-		router.push('/login')
+	const handleLogout = async () => {
+		const res = await logout()
+		if (res.success) {
+			router.push('/login')
+		} else {
+			toast.add({
+				title: 'Gagal logout',
+				description: res.error,
+				type: 'error'
+			})
+		}
 	}
 
 	const isAuthRoute = pathname === '/login' || pathname === '/register'
@@ -388,13 +394,19 @@ function HeaderInner() {
 								<div className="hidden items-center gap-2 sm:flex">
 									<Link
 										href="/login"
-										className={buttonVariants({ variant: 'outline', size: 'sm' })}
+										className={buttonVariants({
+											variant: 'outline',
+											size: 'sm'
+										})}
 									>
 										Masuk
 									</Link>
 									<Link
 										href="/register"
-										className={buttonVariants({ variant: 'default', size: 'sm' })}
+										className={buttonVariants({
+											variant: 'default',
+											size: 'sm'
+										})}
 									>
 										Daftar
 									</Link>
@@ -425,7 +437,10 @@ function HeaderInner() {
 					aria-label="Menu navigasi mobile"
 					className="mobile-drawer"
 					onClick={(e) => {
-						if (sheetRef.current && !sheetRef.current.contains(e.target as Node)) {
+						if (
+							sheetRef.current &&
+							!sheetRef.current.contains(e.target as Node)
+						) {
 							closeDrawer()
 						}
 					}}

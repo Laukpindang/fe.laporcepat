@@ -23,9 +23,11 @@ import {
 	SelectTrigger,
 	SelectValue
 } from '@/components/ui/select'
+import { toast } from '@/components/ui/toast'
 import { type Account, dummyAccounts } from '@/const/accounts'
 import { kecamatan } from '@/const/kecamatan'
 import { DUMMY_PENGADUAN } from '@/const/pengaduan'
+import { logout } from '@/server/auth'
 
 function getInitials(name: string) {
 	return name
@@ -73,11 +75,17 @@ export default function ProfilePage() {
 		setIsEditing(edit)
 	}
 
-	const handleLogout = () => {
-		localStorage.removeItem('laporcepat-logged')
-		localStorage.removeItem('laporcepat-role')
-		window.dispatchEvent(new Event('laporcepat-auth'))
-		router.push('/login')
+	const handleLogout = async () => {
+		const res = await logout()
+		if (res.success) {
+			router.push('/login')
+		} else {
+			toast.add({
+				title: 'Gagal logout',
+				description: res.error,
+				type: 'error'
+			})
+		}
 	}
 
 	const handleSave = (e: FormEvent<HTMLFormElement>) => {
@@ -176,7 +184,9 @@ export default function ProfilePage() {
 
 					<div className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-gov-tint-blue px-3 py-2 text-xs font-semibold text-gov-tint-blue-fg dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-200">
 						<ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
-						<span>Warga Terverifikasi NIK · Kec. {accountDetail.kecamatan}</span>
+						<span>
+							Warga Terverifikasi NIK · Kec. {accountDetail.kecamatan}
+						</span>
 					</div>
 
 					<div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -189,9 +199,7 @@ export default function ProfilePage() {
 							</p>
 						</div>
 						<div className="rounded-xl border border-border bg-muted/40 p-3.5">
-							<p className="text-xl font-bold text-primary">
-								{selesaiSla}
-							</p>
+							<p className="text-xl font-bold text-primary">{selesaiSla}</p>
 							<p className="mt-0.5 text-[11px] text-muted-foreground">
 								Selesai SLA
 							</p>
@@ -250,11 +258,7 @@ export default function ProfilePage() {
 								<h2 className="text-base font-bold text-foreground">
 									Detail Data Kependudukan &amp; Kontak
 								</h2>
-								<Button
-									type="button"
-									size="sm"
-									onClick={() => setMode(true)}
-								>
+								<Button type="button" size="sm" onClick={() => setMode(true)}>
 									Ubah Data
 								</Button>
 							</div>
