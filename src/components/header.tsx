@@ -16,18 +16,31 @@ function HeaderFallback() {
 	)
 }
 
+type AuthRole = 'masyarakat' | 'petugas' | 'admin'
+
 function HeaderInner() {
 	const pathname = usePathname() || '/'
 	const searchParams = useSearchParams()
 	const router = useRouter()
 	const [logged, setLogged] = useState(false)
+	const [role, setRole] = useState<AuthRole | null>(null)
 
 	useEffect(() => {
 		const syncAuth = () => {
-			setLogged(
+			const isLogged =
 				Boolean(pathname) &&
-					localStorage.getItem('laporcepat-logged') === 'logged'
-			)
+				localStorage.getItem('laporcepat-logged') === 'logged'
+			const storedRole = localStorage.getItem('laporcepat-role')
+			const nextRole: AuthRole | null =
+				storedRole === 'admin' ||
+				storedRole === 'petugas' ||
+				storedRole === 'masyarakat'
+					? storedRole
+					: isLogged
+						? 'masyarakat'
+						: null
+			setLogged(isLogged)
+			setRole(isLogged ? nextRole : null)
 		}
 
 		syncAuth()
@@ -43,6 +56,7 @@ function HeaderInner() {
 		localStorage.removeItem('laporcepat-logged')
 		localStorage.removeItem('laporcepat-role')
 		setLogged(false)
+		setRole(null)
 		window.dispatchEvent(new Event('laporcepat-auth'))
 		router.push('/login')
 	}
@@ -50,26 +64,30 @@ function HeaderInner() {
 	const isAuthRoute = pathname === '/login' || pathname === '/register'
 	const isPetugasRoute = pathname.startsWith('/petugas')
 	const isAdminRoute = pathname.startsWith('/admin')
-	const isCitizenPortalRoute =
-		pathname.startsWith('/profil') || pathname.startsWith('/pengaduan')
+
+	const isPetugasSession = logged && role === 'petugas'
+	const isAdminSession = logged && role === 'admin'
+	const isCitizenSession = logged && !isPetugasSession && !isAdminSession
+	const showPetugasChrome = isPetugasSession && isPetugasRoute
+	const showAdminChrome = isAdminSession && isAdminRoute
 
 	const tab = searchParams.get('tab')
 
-	const utilityLeftText = isPetugasRoute
+	const utilityLeftText = showPetugasChrome
 		? 'Portal Kerja Petugas Verifikator · Pemerintah Kabupaten Bandung · Diskominfo'
-		: isAdminRoute
+		: showAdminChrome
 			? 'Portal Administrator Sistem · Pemerintah Kabupaten Bandung · Diskominfo'
 			: 'PORTAL RESMI PEMERINTAH KABUPATEN BANDUNG · LAYANAN PENGADUAN FASILITAS UMUM'
 
-	const brandHref = isPetugasRoute
+	const brandHref = showPetugasChrome
 		? '/petugas'
-		: isAdminRoute
+		: showAdminChrome
 			? '/admin'
 			: '/'
 
-	const brandSubtitle = isPetugasRoute
+	const brandSubtitle = showPetugasChrome
 		? 'VERIFIKATOR KABUPATEN BANDUNG'
-		: isAdminRoute
+		: showAdminChrome
 			? 'ADMIN KABUPATEN BANDUNG'
 			: 'PEMERINTAH KABUPATEN BANDUNG'
 
@@ -92,11 +110,11 @@ function HeaderInner() {
 						</span>
 					</div>
 					<div className="flex shrink-0 items-center gap-3">
-						{isPetugasRoute ? (
+						{showPetugasChrome ? (
 							<span className="hidden text-slate-300 md:inline">
 								Batas SLA Verifikasi Awal: Maks. 3 Hari Kerja
 							</span>
-						) : isAdminRoute ? (
+						) : showAdminChrome ? (
 							<span className="hidden text-slate-300 md:inline">
 								Status Sistem: Operasional · 99,98% Uptime
 							</span>
@@ -126,7 +144,7 @@ function HeaderInner() {
 							aria-label="Navigasi utama"
 							className="flex flex-wrap items-center gap-4 text-sm font-medium sm:gap-6"
 						>
-							{isPetugasRoute ? (
+							{showPetugasChrome ? (
 								<>
 									<Link
 										href="/petugas?tab=verifikasi"
@@ -160,7 +178,7 @@ function HeaderInner() {
 										Log Pengaduan
 									</Link>
 								</>
-							) : isAdminRoute ? (
+							) : showAdminChrome ? (
 								<>
 									<Link
 										href="/admin?tab=dashboard"
@@ -179,7 +197,47 @@ function HeaderInner() {
 										Manajemen Pengguna
 									</Link>
 								</>
-							) : logged || isCitizenPortalRoute ? (
+							) : isPetugasSession ? (
+								<>
+									<Link
+										href="/"
+										aria-current={pathname === '/' ? 'page' : undefined}
+										className={navLinkClass(pathname === '/')}
+									>
+										Beranda
+									</Link>
+									<Link
+										href="/petugas"
+										aria-current={isPetugasRoute ? 'page' : undefined}
+										className={navLinkClass(isPetugasRoute)}
+									>
+										Portal Petugas
+									</Link>
+									<Link href="/#lacak" className={navLinkClass(false)}>
+										Lacak Pengaduan
+									</Link>
+								</>
+							) : isAdminSession ? (
+								<>
+									<Link
+										href="/"
+										aria-current={pathname === '/' ? 'page' : undefined}
+										className={navLinkClass(pathname === '/')}
+									>
+										Beranda
+									</Link>
+									<Link
+										href="/admin"
+										aria-current={isAdminRoute ? 'page' : undefined}
+										className={navLinkClass(isAdminRoute)}
+									>
+										Portal Admin
+									</Link>
+									<Link href="/#lacak" className={navLinkClass(false)}>
+										Lacak Pengaduan
+									</Link>
+								</>
+							) : isCitizenSession ? (
 								<>
 									<Link
 										href="/"
@@ -247,14 +305,17 @@ function HeaderInner() {
 						</nav>
 
 						<div className="flex items-center gap-2.5">
-							{isPetugasRoute ? (
+							{isPetugasSession ? (
 								<>
-									<div className="hidden items-center gap-2 rounded-full border border-border bg-secondary/60 py-1 pr-3 pl-1 text-xs font-medium text-foreground sm:inline-flex">
+									<Link
+										href="/petugas"
+										className="hidden items-center gap-2 rounded-full border border-border bg-secondary/60 py-1 pr-3 pl-1 text-xs font-medium text-foreground transition-colors hover:bg-secondary sm:inline-flex"
+									>
 										<span className="flex size-7 items-center justify-center rounded-full bg-gov-navy text-[11px] font-bold text-white">
 											PV
 										</span>
 										<span>Budi Santoso · Verifikator</span>
-									</div>
+									</Link>
 									<Button
 										variant="outline"
 										size="sm"
@@ -264,14 +325,17 @@ function HeaderInner() {
 										Keluar
 									</Button>
 								</>
-							) : isAdminRoute ? (
+							) : isAdminSession ? (
 								<>
-									<div className="hidden items-center gap-2 rounded-full border border-border bg-secondary/60 py-1 pr-3 pl-1 text-xs font-medium text-foreground sm:inline-flex">
+									<Link
+										href="/admin"
+										className="hidden items-center gap-2 rounded-full border border-border bg-secondary/60 py-1 pr-3 pl-1 text-xs font-medium text-foreground transition-colors hover:bg-secondary sm:inline-flex"
+									>
 										<span className="flex size-7 items-center justify-center rounded-full bg-gov-navy text-[11px] font-bold text-white">
 											AD
 										</span>
 										<span>Hendra Gunawan · Admin</span>
-									</div>
+									</Link>
 									<Button
 										variant="outline"
 										size="sm"
@@ -281,7 +345,7 @@ function HeaderInner() {
 										Keluar
 									</Button>
 								</>
-							) : logged || isCitizenPortalRoute ? (
+							) : isCitizenSession ? (
 								<>
 									<Link
 										href="/profil"

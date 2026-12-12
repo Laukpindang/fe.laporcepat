@@ -9,8 +9,8 @@ import {
 	ShieldCheck
 } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { type FormEvent, Suspense, useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { type FormEvent, useState } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
@@ -36,14 +36,12 @@ function getInitials(name: string) {
 		.join('')
 }
 
-function ProfileContent() {
+export default function ProfilePage() {
 	const router = useRouter()
-	const searchParams = useSearchParams()
-	const modeParam = searchParams.get('mode') === 'edit'
 
 	// TODO: hapus underscore atau ganti ke fetch backend jika sudah tersedia
 	const [accountDetail, setAccountDetail] = useState<Account>(dummyAccounts[0])
-	const [isEditing, setIsEditing] = useState(modeParam)
+	const [isEditing, setIsEditing] = useState(false)
 
 	const [namaLengkap, setNamaLengkap] = useState(dummyAccounts[0].namaLengkap)
 	const [nomorPonsel, setNomorPonsel] = useState(dummyAccounts[0].nomorPonsel)
@@ -56,10 +54,6 @@ function ProfileContent() {
 
 	const [defaultAnonim, setDefaultAnonim] = useState(true)
 	const [notifEmailWa, setNotifEmailWa] = useState(true)
-
-	useEffect(() => {
-		setIsEditing(modeParam)
-	}, [modeParam])
 
 	const totalLaporan = DUMMY_PENGADUAN.length
 	const selesaiSla = DUMMY_PENGADUAN.filter(
@@ -77,7 +71,6 @@ function ProfileContent() {
 			setSaveNotice('')
 		}
 		setIsEditing(edit)
-		router.replace(edit ? '/profil?mode=edit' : '/profil')
 	}
 
 	const handleLogout = () => {
@@ -120,7 +113,6 @@ function ProfileContent() {
 		setKonfirmasiSandi('')
 		setSaveNotice('Perubahan data akun berhasil disimpan.')
 		setIsEditing(false)
-		router.replace('/profil')
 	}
 
 	return (
@@ -561,13 +553,5 @@ function ProfileContent() {
 				)}
 			</div>
 		</div>
-	)
-}
-
-export default function ProfilePage() {
-	return (
-		<Suspense fallback={null}>
-			<ProfileContent />
-		</Suspense>
 	)
 }

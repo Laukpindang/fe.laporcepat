@@ -1,7 +1,7 @@
 'use client'
 
 import { CheckCircle2, Info, PlusIcon, Search } from 'lucide-react'
-import { type FormEvent, useEffect, useMemo, useState } from 'react'
+import { type FormEvent, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -62,17 +62,13 @@ function getInitials(name: string) {
 		.join('')
 }
 
-export default function AdminPengguna({
-	defaultOpenModal = false
-}: {
-	defaultOpenModal?: boolean
-}) {
+export default function AdminPengguna() {
 	const [users, setUsers] = useState<User[]>(dummyUsers)
 	const [cari, setCari] = useState('')
 	const [peran, setPeran] = useState('Semua peran')
 	const [status, setStatus] = useState('Semua status')
 	const [page, setPage] = useState(1)
-	const [modal, setModal] = useState(defaultOpenModal)
+	const [modal, setModal] = useState(false)
 	const [pesan, setPesan] = useState('')
 
 	const [newNama, setNewNama] = useState('')
@@ -80,10 +76,6 @@ export default function AdminPengguna({
 	const [newPeran, setNewPeran] = useState('Petugas')
 
 	const itemsPerPage = 6
-
-	useEffect(() => {
-		setModal(defaultOpenModal)
-	}, [defaultOpenModal])
 
 	function info(teks: string) {
 		setPesan(teks)

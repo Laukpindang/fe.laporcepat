@@ -10,12 +10,9 @@ import {
 	X
 } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
 import {
 	type ChangeEvent,
 	type FormEvent,
-	Suspense,
-	useEffect,
 	useRef,
 	useState
 } from 'react'
@@ -57,11 +54,7 @@ type Foto = {
 	url: string
 }
 
-function PengaduanBaruContent() {
-	const router = useRouter()
-	const searchParams = useSearchParams()
-	const submittedParam = searchParams.get('submitted') === 'true'
-
+export default function PengaduanBaruPage() {
 	const [klasifikasi, setKlasifikasi] = useState<Klasifikasi>('PENGADUAN')
 	const [pilih, setPilih] = useState('Penerangan jalan')
 	const [judul, setJudul] = useState('')
@@ -75,12 +68,8 @@ function PengaduanBaruContent() {
 	const [rahasia, setRahasia] = useState(false)
 	const [pernyataan, setPernyataan] = useState(true)
 	const [errorDetail, setErrorDetail] = useState('')
-	const [uploaded, setUploaded] = useState(submittedParam)
+	const [uploaded, setUploaded] = useState(false)
 	const inputFoto = useRef<HTMLInputElement>(null)
-
-	useEffect(() => {
-		setUploaded(submittedParam)
-	}, [submittedParam])
 
 	const slaInfo = SLA_STANDAR[pilih as PengaduanKategori] ?? {
 		responsHari: 2,
@@ -163,7 +152,6 @@ function PengaduanBaruContent() {
 		setAlamat('')
 		setFoto([])
 		setErrorDetail('')
-		router.replace('/pengaduan/baru')
 	}
 
 	if (uploaded) {
@@ -715,13 +703,5 @@ function PengaduanBaruContent() {
 				</aside>
 			</div>
 		</div>
-	)
-}
-
-export default function PengaduanBaruPage() {
-	return (
-		<Suspense fallback={null}>
-			<PengaduanBaruContent />
-		</Suspense>
 	)
 }
