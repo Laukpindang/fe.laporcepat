@@ -221,7 +221,7 @@ export default function DetailPengaduanPage() {
 									<span
 										className={`flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
 											completed
-												? 'border-gov-emerald bg-gov-emerald text-white'
+												? 'border-gov-navy bg-gov-navy text-white dark:border-primary dark:bg-primary'
 												: current
 													? 'border-primary bg-primary text-white ring-4 ring-primary/15'
 													: 'border-border bg-muted text-muted-foreground'
@@ -237,7 +237,7 @@ export default function DetailPengaduanPage() {
 										<span
 											aria-hidden="true"
 											className={`hidden h-0.5 flex-1 sm:block ${
-												completed ? 'bg-gov-emerald' : 'bg-border'
+												completed ? 'bg-gov-navy dark:bg-primary' : 'bg-border'
 											}`}
 										/>
 									)}
@@ -369,7 +369,7 @@ export default function DetailPengaduanPage() {
 						</h2>
 
 						{p.status === 'Selesai' ? (
-							<p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+							<p className="mt-4 rounded-xl border border-blue-200 bg-gov-tint-blue px-4 py-3 text-xs font-semibold text-gov-tint-blue-fg dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-200">
 								Diselesaikan dalam {p.sla.terpakai} dari {p.sla.batasHari} hari
 								kerja.
 							</p>
@@ -377,7 +377,7 @@ export default function DetailPengaduanPage() {
 							<>
 								<div className="mt-5 flex items-center justify-between text-xs">
 									<span className="text-muted-foreground">Sisa Waktu SLA</span>
-									<span className="font-bold text-gov-amber">
+									<span className="font-bold text-primary">
 										{sisaHari} hari lagi ({p.sla.terpakai}/{p.sla.batasHari}{' '}
 										hari)
 									</span>
@@ -385,7 +385,7 @@ export default function DetailPengaduanPage() {
 								<div className="mt-2.5 h-2 overflow-hidden rounded-full bg-muted">
 									<div
 										className={`h-full rounded-full ${
-											persenSla >= 70 ? 'bg-gov-amber' : 'bg-primary'
+											persenSla >= 70 ? 'bg-gov-navy dark:bg-primary' : 'bg-primary'
 										}`}
 										style={{ width: `${persenSla}%` }}
 									/>

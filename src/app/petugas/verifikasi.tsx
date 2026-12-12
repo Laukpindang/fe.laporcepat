@@ -76,15 +76,15 @@ export default function Verifikasi() {
 			label: 'Menunggu Verifikasi',
 			count: lists.filter((p) => p.status === 'Diterima').length,
 			pill: 'Prioritas Tinjau',
-			pillVariant: 'amber' as const,
-			valueClass: 'text-gov-amber',
+			pillVariant: 'secondary' as const,
+			valueClass: 'text-foreground',
 			sub: 'Antrean perlu validasi petugas'
 		},
 		{
 			label: 'Sudah Diverifikasi',
 			count: lists.filter((p) => p.status === 'Diverifikasi').length,
 			pill: 'Terdisposisi OPD',
-			pillVariant: 'info' as const,
+			pillVariant: 'tint' as const,
 			valueClass: 'text-primary',
 			sub: 'Menunggu penjadwalan tim teknis OPD'
 		},
@@ -92,16 +92,16 @@ export default function Verifikasi() {
 			label: 'Sedang Diproses',
 			count: lists.filter((p) => p.status === 'Diproses').length,
 			pill: 'Lapangan Aktif',
-			pillVariant: 'indigo' as const,
-			valueClass: 'text-gov-indigo',
+			pillVariant: 'secondary' as const,
+			valueClass: 'text-foreground',
 			sub: 'Sedang ditangani OPD Kab. Bandung'
 		},
 		{
 			label: 'Sudah Selesai',
 			count: lists.filter((p) => p.status === 'Selesai').length,
 			pill: 'Sesuai SLA',
-			pillVariant: 'success' as const,
-			valueClass: 'text-gov-emerald',
+			pillVariant: 'tint' as const,
+			valueClass: 'text-primary',
 			sub: 'Tuntas dengan dokumentasi resmi'
 		}
 	]
@@ -193,7 +193,7 @@ export default function Verifikasi() {
 					</div>
 
 					<div className="flex flex-wrap items-center gap-2.5">
-						<Badge variant="success">Shift Aktif · 24 Okt 2026</Badge>
+						<Badge variant="tint">Shift Aktif · 24 Okt 2026</Badge>
 						<Button
 							type="button"
 							variant="outline"
@@ -349,9 +349,9 @@ export default function Verifikasi() {
 								sisaSlaHari === 1001
 									? 'text-muted-foreground'
 									: sisaSlaHari < 0
-										? 'font-semibold text-destructive'
+										? 'font-semibold text-foreground'
 										: sisaSlaHari <= 2
-											? 'font-semibold text-gov-amber'
+											? 'font-semibold text-primary'
 											: 'text-foreground'
 
 							const slaText =

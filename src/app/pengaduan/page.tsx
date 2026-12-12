@@ -30,24 +30,24 @@ function statusBadgeVariant(status: Status_pengaduan) {
 		case 'Diterima':
 			return 'outline' as const
 		case 'Diverifikasi':
-			return 'info' as const
+			return 'tint' as const
 		case 'Diproses':
-			return 'amber' as const
+			return 'secondary' as const
 		case 'Selesai':
-			return 'success' as const
+			return 'tint' as const
 		case 'Ditolak':
-			return 'destructive' as const
+			return 'navy' as const
 	}
 }
 
 function slaTextStyle(sisaSla: string) {
 	if (sisaSla === 'Tepat waktu') {
-		return 'font-semibold text-gov-emerald'
+		return 'font-semibold text-primary'
 	}
 	if (sisaSla.startsWith('1 ') || sisaSla.startsWith('2 ')) {
-		return 'font-semibold text-gov-amber'
+		return 'font-semibold text-foreground'
 	}
-	return 'font-medium text-primary'
+	return 'font-medium text-muted-foreground'
 }
 
 export default function Pengaduan() {
@@ -90,19 +90,19 @@ export default function Pengaduan() {
 				(hitung.Diverifikasi || 0) +
 				(hitung.Diproses || 0),
 			sublabel: 'Diterima, Diverifikasi, Diproses',
-			valueClass: 'text-gov-amber'
+			valueClass: 'text-foreground'
 		},
 		{
 			label: 'Selesai Tepat Waktu',
 			nilai: hitung.Selesai || 0,
 			sublabel: '100% sesuai batas SLA',
-			valueClass: 'text-gov-emerald'
+			valueClass: 'text-primary'
 		},
 		{
 			label: 'Ditolak / Diarsipkan',
 			nilai: hitung.Ditolak || 0,
 			sublabel: 'Lihat alasan verifikator',
-			valueClass: 'text-gov-red'
+			valueClass: 'text-muted-foreground'
 		}
 	]
 

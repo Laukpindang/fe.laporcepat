@@ -57,7 +57,7 @@ function kpiBadgeMeta(s: DashboardSummaryItem) {
 	if (s.delta == null) {
 		return {
 			text: s.note ?? '-',
-			variant: 'amber' as const
+			variant: 'secondary' as const
 		}
 	}
 	const sign = s.delta > 0 ? '+' : ''
@@ -69,7 +69,7 @@ function kpiBadgeMeta(s: DashboardSummaryItem) {
 				: ''
 	return {
 		text: `${sign}${s.delta}${suffix}`.trim(),
-		variant: s.id === 'pengguna' ? ('info' as const) : ('success' as const)
+		variant: 'tint' as const
 	}
 }
 
@@ -88,10 +88,10 @@ function kpiSubtext(s: DashboardSummaryItem) {
 
 const activityDotColor: Record<ActivityType, string> = {
 	verifikasi: 'bg-primary',
-	pengaduanBaru: 'bg-gov-amber',
-	selesai: 'bg-gov-emerald',
-	penggunaBaru: 'bg-gov-indigo',
-	melewatiSla: 'bg-gov-red'
+	pengaduanBaru: 'bg-slate-400',
+	selesai: 'bg-gov-navy dark:bg-blue-300',
+	penggunaBaru: 'bg-blue-400',
+	melewatiSla: 'bg-slate-600 dark:bg-slate-300'
 }
 
 export default function AdminDashboard() {
@@ -158,13 +158,9 @@ export default function AdminDashboard() {
 				{dashboardRingkasan.map((s) => {
 					const badge = kpiBadgeMeta(s)
 					const valueColor =
-						s.id === 'aktif'
-							? 'text-gov-amber'
-							: s.id === 'selesaiBulanIni'
-								? 'text-gov-emerald'
-								: s.id === 'pengguna'
-									? 'text-primary'
-									: 'text-foreground'
+						s.id === 'selesaiBulanIni' || s.id === 'pengguna'
+							? 'text-primary'
+							: 'text-foreground'
 
 					return (
 						<div
@@ -303,7 +299,7 @@ export default function AdminDashboard() {
 									<span
 										className={
 											a.jenis === 'melewatiSla'
-												? 'font-semibold text-destructive'
+												? 'font-semibold text-foreground'
 												: 'font-medium text-foreground'
 										}
 									>
@@ -389,19 +385,19 @@ function DistributionChart() {
 	const grandTotal = data.reduce((sum, d) => sum + d.total, 0)
 
 	const statusColor: Record<string, string> = {
-		Selesai: 'bg-gov-emerald',
-		Diproses: 'bg-gov-indigo',
-		Diverifikasi: 'bg-primary',
-		Diterima: 'bg-gov-amber',
-		Ditolak: 'bg-gov-red'
+		Selesai: 'bg-gov-navy dark:bg-blue-400',
+		Diproses: 'bg-primary',
+		Diverifikasi: 'bg-blue-400',
+		Diterima: 'bg-slate-400',
+		Ditolak: 'bg-slate-300 dark:bg-slate-600'
 	}
 
 	const statusTextColor: Record<string, string> = {
-		Selesai: 'text-gov-emerald',
-		Diproses: 'text-gov-indigo',
+		Selesai: 'text-gov-navy dark:text-blue-300',
+		Diproses: 'text-primary',
 		Diverifikasi: 'text-primary',
-		Diterima: 'text-gov-amber',
-		Ditolak: 'text-gov-red'
+		Diterima: 'text-foreground',
+		Ditolak: 'text-muted-foreground'
 	}
 
 	return (

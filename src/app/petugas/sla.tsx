@@ -35,24 +35,24 @@ import {
 const chartConfig = {
 	persen: {
 		label: 'Kepatuhan SLA (%)',
-		color: 'var(--chart-1)'
+		color: 'var(--chart-2)'
 	}
 } satisfies ChartConfig
 
 const formatDeltaBadge = (s: SlaSummaryItem) => {
-	if (s.delta == null) return { text: 'Perlu Eskalasi', variant: 'destructive' as const }
+	if (s.delta == null) return { text: 'Perlu Eskalasi', variant: 'navy' as const }
 	const sign = s.delta > 0 ? '+' : ''
 	const unit = s.deltaUnit === '%' ? '%' : s.deltaUnit ? ` ${s.deltaUnit}` : ''
 	const text = `${sign}${s.delta}${unit}`
 	if (s.id === 'waktuRespons') {
 		return {
 			text: `${text} lebih cepat`,
-			variant: s.delta < 0 ? ('success' as const) : ('amber' as const)
+			variant: s.delta < 0 ? ('tint' as const) : ('secondary' as const)
 		}
 	}
 	return {
 		text,
-		variant: s.delta >= 0 ? ('success' as const) : ('destructive' as const)
+		variant: s.delta >= 0 ? ('tint' as const) : ('secondary' as const)
 	}
 }
 
@@ -112,12 +112,10 @@ export default function SLA({
 					const badge = formatDeltaBadge(s)
 					const valueColor =
 						s.id === 'kepatuhan'
-							? 'text-gov-emerald'
+							? 'text-primary'
 							: s.id === 'waktuRespons'
 								? 'text-primary'
-								: s.id === 'melewatiBatas'
-									? 'text-gov-red'
-									: 'text-foreground'
+								: 'text-foreground'
 
 					return (
 						<div
@@ -155,7 +153,7 @@ export default function SLA({
 								Persentase pengaduan selesai tepat waktu per bulan.
 							</p>
 						</div>
-						<Badge variant="info">Target Daerah: 90%</Badge>
+						<Badge variant="tint">Target Daerah: 90%</Badge>
 					</div>
 
 					<div className="mt-5">
@@ -257,7 +255,7 @@ export default function SLA({
 									<TableCell className="font-semibold text-primary">
 										{sla.responsHari} hari kerja
 									</TableCell>
-									<TableCell className="font-semibold text-gov-emerald">
+									<TableCell className="font-semibold text-foreground">
 										{sla.selesaiHari} hari kerja
 									</TableCell>
 								</TableRow>
@@ -277,7 +275,7 @@ export default function SLA({
 									Laporan yang memerlukan eskalasi dan tindak lanjut segera.
 								</p>
 							</div>
-							<Badge variant="destructive">
+							<Badge variant="navy">
 								{cutList.length} Tiket Eskalasi
 							</Badge>
 						</div>
@@ -298,7 +296,7 @@ export default function SLA({
 											{p.kecamatan} · {p.opd || 'Belum disposisi'}
 										</p>
 									</div>
-									<Badge variant="destructive">
+									<Badge variant="secondary">
 										Lewat +{getKeterlambatan(p)} Hari
 									</Badge>
 								</Link>

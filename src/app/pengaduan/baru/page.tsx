@@ -41,21 +41,12 @@ import {
 const MAKS_UPLOAD_FOTO = 4
 const MAKS_UPLOAD_MB = 5
 
-const KLASIFIKASI_OPTIONS = [
-	'PENGADUAN',
-	'ASPIRASI',
-	'PERMINTAAN INFORMASI'
-] as const
-
-type Klasifikasi = (typeof KLASIFIKASI_OPTIONS)[number]
-
 type Foto = {
 	file: File
 	url: string
 }
 
 export default function PengaduanBaruPage() {
-	const [klasifikasi, setKlasifikasi] = useState<Klasifikasi>('PENGADUAN')
 	const [pilih, setPilih] = useState('Penerangan jalan')
 	const [judul, setJudul] = useState('')
 	const [deskripsi, setDeskripsi] = useState('')
@@ -65,7 +56,6 @@ export default function PengaduanBaruPage() {
 	const [tanggalKejadian, setTanggalKejadian] = useState('2026-12-11')
 	const [foto, setFoto] = useState<Foto[]>([])
 	const [anonim, setAnonim] = useState(true)
-	const [rahasia, setRahasia] = useState(false)
 	const [pernyataan, setPernyataan] = useState(true)
 	const [errorDetail, setErrorDetail] = useState('')
 	const [uploaded, setUploaded] = useState(false)
@@ -144,7 +134,6 @@ export default function PengaduanBaruPage() {
 			URL.revokeObjectURL(item.url)
 		}
 		setUploaded(false)
-		setKlasifikasi('PENGADUAN')
 		setPilih('Penerangan jalan')
 		setJudul('')
 		setDeskripsi('')
@@ -157,21 +146,19 @@ export default function PengaduanBaruPage() {
 	if (uploaded) {
 		const privacyLabel = anonim
 			? 'Anonim (Identitas Disamarkan)'
-			: rahasia
-				? 'Rahasia (Hanya Petugas & OPD)'
-				: 'Publik Terverifikasi'
+			: 'Publik Terverifikasi'
 
 		return (
 			<div className="mx-auto flex w-full max-w-[1440px] flex-1 items-center justify-center px-4 py-12 sm:px-8 lg:px-20">
 				<div className="w-full max-w-xl overflow-hidden rounded-2xl border border-border bg-card shadow-md">
-					<div className="bg-gov-emerald px-6 py-8 text-center text-white">
-						<div className="mx-auto flex size-12 items-center justify-center rounded-full bg-white/20">
+					<div className="bg-gov-navy px-6 py-8 text-center text-white">
+						<div className="mx-auto flex size-12 items-center justify-center rounded-full bg-white/15">
 							<CheckCircle2 className="size-7" aria-hidden="true" />
 						</div>
 						<h1 className="mt-4 text-2xl font-bold tracking-tight">
 							Pengaduan Resmi Berhasil Dikirim!
 						</h1>
-						<p className="mt-1.5 text-xs text-emerald-50">
+						<p className="mt-1.5 text-xs text-slate-300">
 							Laporan Anda telah tercatat di sistem Pemerintah Kabupaten Bandung
 							dan siap diverifikasi petugas.
 						</p>
@@ -193,13 +180,8 @@ export default function PengaduanBaruPage() {
 
 						<dl className="mt-6 divide-y divide-border text-xs sm:text-sm">
 							<div className="flex items-center justify-between gap-4 py-3">
-								<dt className="text-muted-foreground">
-									Klasifikasi &amp; Kategori
-								</dt>
-								<dd className="font-semibold text-foreground">
-									{klasifikasi === 'PENGADUAN' ? 'Pengaduan' : klasifikasi} ·{' '}
-									{pilih}
-								</dd>
+								<dt className="text-muted-foreground">Kategori</dt>
+								<dd className="font-semibold text-foreground">{pilih}</dd>
 							</div>
 							<div className="flex items-center justify-between gap-4 py-3">
 								<dt className="text-muted-foreground">OPD Tujuan Disposisi</dt>
@@ -210,12 +192,12 @@ export default function PengaduanBaruPage() {
 							<div className="flex items-center justify-between gap-4 py-3">
 								<dt className="text-muted-foreground">Mode Privasi Pelapor</dt>
 								<dd>
-									<Badge variant="info">{privacyLabel}</Badge>
+									<Badge variant="tint">{privacyLabel}</Badge>
 								</dd>
 							</div>
 							<div className="flex items-center justify-between gap-4 py-3">
 								<dt className="text-muted-foreground">Estimasi Standar SLA</dt>
-								<dd className="font-semibold text-gov-emerald">
+								<dd className="font-semibold text-primary">
 									Respons {slaInfo.responsHari} Hari · Selesai{' '}
 									{slaInfo.selesaiHari} Hari Kerja
 								</dd>
@@ -287,44 +269,17 @@ export default function PengaduanBaruPage() {
 				Sampaikan Pengaduan Fasilitas Umum
 			</h1>
 			<p className="mt-1.5 text-sm text-muted-foreground">
-				Pilih klasifikasi laporan, lengkapi lokasi &amp; bukti foto, lalu kirim
-				ke OPD terkait.
+				Pilih kategori fasilitas, lengkapi lokasi &amp; bukti foto, lalu kirim ke
+				OPD terkait.
 			</p>
 
 			<div className="mt-8 grid items-start gap-6 lg:grid-cols-[1.65fr_1fr]">
-				{/* Main Tabbed Form Card */}
+				{/* Main Form Card */}
 				<form
 					onSubmit={onSubmit}
 					noValidate
 					className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs"
 				>
-					{/* Gov Navy Classification Bar */}
-					<div className="bg-gov-navy p-5 text-white">
-						<p className="text-[11px] font-bold uppercase tracking-wider text-blue-200">
-							KLASIFIKASI LAPORAN · TERINTEGRASI SP4N-LAPOR!
-						</p>
-						<div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
-							{KLASIFIKASI_OPTIONS.map((opt) => {
-								const active = klasifikasi === opt
-								return (
-									<button
-										key={opt}
-										type="button"
-										onClick={() => setKlasifikasi(opt)}
-										aria-pressed={active}
-										className={`rounded-lg px-3 py-2 text-xs font-bold tracking-wide transition-colors ${
-											active
-												? 'bg-primary text-white shadow-xs'
-												: 'bg-white/10 text-slate-200 hover:bg-white/20'
-										}`}
-									>
-										{opt}
-									</button>
-								)
-							})}
-						</div>
-					</div>
-
 					<div className="space-y-5 p-6">
 						{/* 1. Kategori */}
 						<div>
@@ -547,43 +502,23 @@ export default function PengaduanBaruPage() {
 
 						{/* Privacy & Pernyataan */}
 						<div className="space-y-3 rounded-xl border border-border bg-muted/40 p-4">
-							<div className="grid gap-3 sm:grid-cols-2">
-								<label
-									htmlFor="mode-anonim"
-									className="flex cursor-pointer items-start gap-2.5 text-xs"
-								>
-									<Checkbox
-										id="mode-anonim"
-										checked={anonim}
-										onCheckedChange={(v) => setAnonim(Boolean(v))}
-										className="mt-0.5"
-									/>
-									<span>
-										<strong className="block text-foreground">Anonim</strong>
-										<span className="text-muted-foreground">
-											Sembunyikan nama di publik
-										</span>
+							<label
+								htmlFor="mode-anonim"
+								className="flex cursor-pointer items-start gap-2.5 text-xs"
+							>
+								<Checkbox
+									id="mode-anonim"
+									checked={anonim}
+									onCheckedChange={(v) => setAnonim(Boolean(v))}
+									className="mt-0.5"
+								/>
+								<span>
+									<strong className="block text-foreground">Mode Anonim</strong>
+									<span className="text-muted-foreground">
+										Sembunyikan nama dan NIK Anda di halaman publik
 									</span>
-								</label>
-
-								<label
-									htmlFor="mode-rahasia"
-									className="flex cursor-pointer items-start gap-2.5 text-xs"
-								>
-									<Checkbox
-										id="mode-rahasia"
-										checked={rahasia}
-										onCheckedChange={(v) => setRahasia(Boolean(v))}
-										className="mt-0.5"
-									/>
-									<span>
-										<strong className="block text-foreground">Rahasia</strong>
-										<span className="text-muted-foreground">
-											Hanya petugas &amp; OPD
-										</span>
-									</span>
-								</label>
-							</div>
+								</span>
+							</label>
 
 							<label
 								htmlFor="pernyataan-kebenaran"
@@ -674,10 +609,6 @@ export default function PengaduanBaruPage() {
 								• Mode Anonim menyamarkan nama &amp; NIK pada feed publik.
 							</li>
 							<li>
-								• Mode Rahasia membatasi akses isi laporan khusus untuk
-								verifikator &amp; OPD.
-							</li>
-							<li>
 								• Data pribadi hanya untuk validasi akun warga dan tidak
 								dipublikasikan.
 							</li>
@@ -686,16 +617,16 @@ export default function PengaduanBaruPage() {
 
 					<a
 						href="tel:112"
-						className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50/80 p-4 transition-colors hover:bg-red-100/70 dark:border-red-900/60 dark:bg-red-950/30"
+						className="flex items-start gap-3 rounded-2xl border border-border bg-card p-4 shadow-xs transition-colors hover:bg-muted/60"
 					>
-						<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gov-red text-xs font-bold text-white">
+						<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-gov-navy text-xs font-bold text-white">
 							<PhoneCall className="size-4" aria-hidden="true" />
 						</span>
 						<div>
-							<p className="text-xs font-bold text-red-900 dark:text-red-200">
+							<p className="text-xs font-bold text-foreground">
 								Darurat Membahayakan Nyawa? Hubungi Bandung Siaga 112
 							</p>
-							<p className="mt-0.5 text-[11px] text-red-700 dark:text-red-300">
+							<p className="mt-0.5 text-[11px] text-muted-foreground">
 								Aktif 24 jam, bebas pulsa untuk kejadian gawat darurat.
 							</p>
 						</div>

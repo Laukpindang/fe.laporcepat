@@ -320,7 +320,7 @@ export default function AdminPengguna() {
 				</div>
 
 				<div className="rounded-xl border border-border bg-card p-5 shadow-xs">
-					<p className="text-2xl font-bold tracking-tight text-gov-emerald">
+					<p className="text-2xl font-bold tracking-tight text-primary">
 						{petugasAll.length}
 					</p>
 					<p className="mt-1 text-xs text-muted-foreground">
@@ -330,7 +330,7 @@ export default function AdminPengguna() {
 				</div>
 
 				<div className="rounded-xl border border-border bg-card p-5 shadow-xs">
-					<p className="text-2xl font-bold tracking-tight text-gov-indigo">
+					<p className="text-2xl font-bold tracking-tight text-foreground">
 						{adminAll.length}
 					</p>
 					<p className="mt-1 text-xs text-muted-foreground">
@@ -414,7 +414,7 @@ export default function AdminPengguna() {
 				</div>
 
 				{pesan && (
-					<output className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-emerald-200 bg-emerald-50 px-5 py-2.5 text-xs font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+					<output className="flex w-full flex-wrap items-center justify-between gap-2 border-b border-blue-200 bg-gov-tint-blue px-5 py-2.5 text-xs font-semibold text-gov-tint-blue-fg dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-200">
 						<span className="inline-flex items-center gap-2">
 							<CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
 							<span>{pesan}</span>
@@ -475,7 +475,7 @@ export default function AdminPengguna() {
 								</TableCell>
 
 								<TableCell>
-									<Badge variant={u.aktif ? 'success' : 'destructive'}>
+									<Badge variant={u.aktif ? 'tint' : 'secondary'}>
 										{u.aktif ? 'Aktif' : 'Nonaktif'}
 									</Badge>
 								</TableCell>

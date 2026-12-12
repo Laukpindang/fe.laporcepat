@@ -9,27 +9,27 @@ const badgeVariants = cva(
 		variants: {
 			variant: {
 				default: 'bg-primary text-primary-foreground [a]:hover:bg-primary/85',
+				navy: 'bg-gov-navy text-white [a]:hover:bg-gov-navy-muted',
+				tint: 'bg-gov-tint-blue text-gov-tint-blue-fg dark:bg-blue-950/70 dark:text-blue-200',
 				secondary:
-					'bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80',
+					'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200 [a]:hover:bg-slate-200/80 dark:[a]:hover:bg-slate-700',
 				destructive:
-					'border-red-200 bg-destructive/10 text-destructive focus-visible:ring-destructive/20 dark:border-red-900/60 dark:bg-destructive/20 dark:focus-visible:ring-destructive/40 [a]:hover:bg-destructive/20',
+					'bg-gov-navy text-white dark:bg-slate-700 dark:text-slate-100 [a]:hover:bg-gov-navy-muted',
 				outline:
 					'border-border bg-card text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground',
 				ghost:
 					'hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50',
 				link: 'text-primary underline-offset-4 hover:underline',
 				warning:
-					'border-amber-200 bg-warning/15 text-warning dark:border-amber-800/60 dark:bg-warning/20 [a]:hover:bg-warning/25',
+					'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
 				success:
-					'border-emerald-200 bg-success/15 text-success dark:border-emerald-800/60 dark:bg-success/20 [a]:hover:bg-success/25',
+					'bg-gov-tint-blue text-gov-tint-blue-fg dark:bg-blue-950/70 dark:text-blue-200',
 				indigo:
-					'border-purple-200 bg-purple-50 text-purple-700 dark:border-purple-800/60 dark:bg-purple-950/60 dark:text-purple-300',
+					'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
 				amber:
-					'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/60 dark:text-amber-300',
-				gold:
-					'border-yellow-400/50 bg-gov-gold/20 text-amber-900 dark:border-yellow-500/40 dark:text-yellow-300',
-				info:
-					'border-blue-200 bg-blue-50 text-blue-700 dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-300'
+					'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200',
+				gold: 'bg-white text-gov-navy dark:bg-slate-100 dark:text-gov-navy',
+				info: 'bg-gov-tint-blue text-gov-tint-blue-fg dark:bg-blue-950/70 dark:text-blue-200'
 			}
 		},
 		defaultVariants: {

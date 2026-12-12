@@ -9,6 +9,9 @@ const buttonVariants = cva(
 			variant: {
 				default:
 					'bg-primary text-primary-foreground shadow-xs hover:bg-primary/90',
+				navy: 'bg-gov-navy text-white font-semibold shadow-xs hover:bg-gov-navy-muted',
+				inverse:
+					'bg-white text-gov-navy font-semibold shadow-xs hover:bg-slate-100',
 				outline:
 					'border-border bg-card text-foreground shadow-xs hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-card dark:hover:bg-muted',
 				secondary:
@@ -16,9 +19,9 @@ const buttonVariants = cva(
 				ghost:
 					'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50',
 				destructive:
-					'bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40',
+					'border-border bg-secondary text-foreground hover:bg-gov-navy hover:text-white dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
 				link: 'text-primary underline-offset-4 hover:underline',
-				gold: 'bg-gov-gold text-gov-navy font-semibold shadow-xs hover:bg-gov-gold-deep'
+				gold: 'bg-white text-gov-navy font-semibold shadow-xs hover:bg-slate-100'
 			},
 			size: {
 				default:

@@ -37,15 +37,15 @@ const kecamatanOptions = ['Semua Kecamatan', ...KECAMATAN_OPTIONS]
 function statusBadgeVariant(status: StatusPengaduan) {
 	switch (status) {
 		case 'Diterima':
-			return 'amber' as const
+			return 'outline' as const
 		case 'Diverifikasi':
-			return 'info' as const
+			return 'tint' as const
 		case 'Diproses':
-			return 'indigo' as const
+			return 'secondary' as const
 		case 'Selesai':
-			return 'success' as const
+			return 'tint' as const
 		case 'Ditolak':
-			return 'destructive' as const
+			return 'navy' as const
 	}
 }
 

@@ -19,15 +19,15 @@ import { DUMMY_PENGADUAN, type Status_pengaduan } from '@/const/pengaduan'
 function statusBadgeVariant(status: Status_pengaduan) {
 	switch (status) {
 		case 'Diterima':
-			return 'outline' as const
+			return 'secondary' as const
 		case 'Diverifikasi':
-			return 'info' as const
+			return 'tint' as const
 		case 'Diproses':
-			return 'amber' as const
+			return 'secondary' as const
 		case 'Selesai':
-			return 'success' as const
+			return 'tint' as const
 		case 'Ditolak':
-			return 'destructive' as const
+			return 'navy' as const
 	}
 }
 
@@ -89,9 +89,9 @@ export function QuickTicketTracker() {
 
 				<div className="flex flex-wrap items-center gap-2">
 					<Badge variant="outline">Diterima</Badge>
-					<Badge variant="info">Diverifikasi</Badge>
-					<Badge variant="amber">Diproses</Badge>
-					<Badge variant="success">Selesai</Badge>
+					<Badge variant="tint">Diverifikasi</Badge>
+					<Badge variant="secondary">Diproses</Badge>
+					<Badge variant="navy">Selesai</Badge>
 				</div>
 			</div>
 
@@ -189,21 +189,21 @@ const DISTRICT_PINS: DistrictPin[] = [
 		count: 12,
 		status: 'Diproses',
 		priority: true,
-		dotClass: 'bg-gov-red',
+		dotClass: 'bg-gov-navy',
 		positionClass: 'left-[48%] top-[22%]'
 	},
 	{
 		name: 'Soreang',
 		count: 14,
 		status: 'Diproses',
-		dotClass: 'bg-gov-amber',
+		dotClass: 'bg-slate-500',
 		positionClass: 'left-[22%] top-[46%]'
 	},
 	{
 		name: 'Cileunyi',
 		count: 18,
 		status: 'Selesai',
-		dotClass: 'bg-gov-emerald',
+		dotClass: 'bg-blue-400',
 		positionClass: 'left-[72%] top-[36%]'
 	},
 	{
@@ -217,7 +217,7 @@ const DISTRICT_PINS: DistrictPin[] = [
 		name: 'Baleendah',
 		count: 7,
 		status: 'Selesai',
-		dotClass: 'bg-gov-emerald',
+		dotClass: 'bg-blue-400',
 		positionClass: 'left-[64%] top-[59%]'
 	}
 ]
@@ -284,7 +284,7 @@ export function RegionalMapAndFeed() {
 			<div className="mt-8 grid gap-6 lg:grid-cols-[1.35fr_1fr]">
 				{/* Left: Stylized Regional Map Card */}
 				<div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-4 shadow-xs">
-					<div className="relative h-[340px] overflow-hidden rounded-xl border border-border bg-sky-50/70 dark:bg-slate-900/70">
+					<div className="relative h-[340px] overflow-hidden rounded-xl border border-border bg-slate-100/70 dark:bg-slate-900/70">
 						<div
 							className="absolute inset-0 transition-transform duration-300 ease-out"
 							style={{ transform: `scale(${zoom})` }}
@@ -297,13 +297,13 @@ export function RegionalMapAndFeed() {
 								<title>Peta skematis sebaran pengaduan Kabupaten Bandung</title>
 								<path
 									d="M60 110 L170 65 L320 50 L495 45 L645 90 L670 215 L550 295 L350 305 L180 285 L75 220 Z"
-									className="fill-emerald-100/70 stroke-emerald-300/80 dark:fill-emerald-950/40 dark:stroke-emerald-800/60"
+									className="fill-blue-50/80 stroke-blue-200/80 dark:fill-slate-800/60 dark:stroke-slate-700"
 									strokeWidth="2"
 								/>
 								<path
 									d="M115 155 Q240 120 365 145 T610 135"
 									fill="none"
-									className="stroke-sky-300/80 dark:stroke-sky-700/60"
+									className="stroke-blue-300/70 dark:stroke-blue-800/60"
 									strokeWidth="4"
 									strokeLinecap="round"
 								/>
@@ -349,7 +349,7 @@ export function RegionalMapAndFeed() {
 										<span
 											aria-hidden="true"
 											className={`size-2 rounded-full ${
-												isSelected ? 'bg-gov-gold' : pin.dotClass
+												isSelected ? 'bg-white' : pin.dotClass
 											}`}
 										/>
 										<span>
@@ -386,7 +386,7 @@ export function RegionalMapAndFeed() {
 					<div className="mt-3 flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-muted-foreground">
 						<div className="flex flex-wrap items-center gap-4">
 							<span className="inline-flex items-center gap-1.5">
-								<span className="size-2 rounded-full bg-gov-amber" />
+								<span className="size-2 rounded-full bg-slate-500" />
 								Diproses
 							</span>
 							<span className="inline-flex items-center gap-1.5">
@@ -394,11 +394,11 @@ export function RegionalMapAndFeed() {
 								Diverifikasi
 							</span>
 							<span className="inline-flex items-center gap-1.5">
-								<span className="size-2 rounded-full bg-gov-emerald" />
+								<span className="size-2 rounded-full bg-blue-400" />
 								Selesai
 							</span>
 							<span className="inline-flex items-center gap-1.5">
-								<span className="size-2 rounded-full bg-gov-red" />
+								<span className="size-2 rounded-full bg-gov-navy" />
 								Prioritas Banjir
 							</span>
 						</div>

@@ -52,7 +52,7 @@ const trustFeatures = [
 		icon: Clock
 	},
 	{
-		title: 'Mode Anonim & Rahasia',
+		title: 'Mode Anonim',
 		desc: 'Laporkan dengan aman sesuai standar keamanan informasi.',
 		icon: LockKeyhole
 	}
@@ -114,7 +114,7 @@ export default function Login() {
 						<span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-xs font-medium text-blue-100">
 							<span
 								aria-hidden="true"
-								className="size-1.5 rounded-full bg-emerald-400"
+								className="size-1.5 rounded-full bg-blue-400"
 							/>
 							Portal Resmi Terintegrasi SP4N-LAPOR!
 						</span>
@@ -137,7 +137,7 @@ export default function Login() {
 									key={item.title}
 									className="flex items-start gap-3.5 rounded-xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur-sm"
 								>
-									<div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-gov-gold">
+									<div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white">
 										<Icon className="size-4" aria-hidden="true" />
 									</div>
 									<div>

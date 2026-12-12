@@ -174,7 +174,7 @@ export default function ProfilePage() {
 						</div>
 					</div>
 
-					<div className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+					<div className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-blue-200 bg-gov-tint-blue px-3 py-2 text-xs font-semibold text-gov-tint-blue-fg dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-200">
 						<ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
 						<span>Warga Terverifikasi NIK · Kec. {accountDetail.kecamatan}</span>
 					</div>
@@ -189,7 +189,7 @@ export default function ProfilePage() {
 							</p>
 						</div>
 						<div className="rounded-xl border border-border bg-muted/40 p-3.5">
-							<p className="text-xl font-bold text-gov-emerald">
+							<p className="text-xl font-bold text-primary">
 								{selesaiSla}
 							</p>
 							<p className="mt-0.5 text-[11px] text-muted-foreground">
@@ -238,7 +238,7 @@ export default function ProfilePage() {
 				{!isEditing ? (
 					<div className="space-y-6">
 						{saveNotice && (
-							<output className="flex w-full items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+							<output className="flex w-full items-center gap-2.5 rounded-xl border border-blue-200 bg-gov-tint-blue px-4 py-3 text-xs font-semibold text-gov-tint-blue-fg dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-200">
 								<CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
 								<span>{saveNotice}</span>
 							</output>
@@ -371,7 +371,7 @@ export default function ProfilePage() {
 								</p>
 								<Button
 									type="button"
-									variant="destructive"
+									variant="outline"
 									size="sm"
 									onClick={handleLogout}
 								>

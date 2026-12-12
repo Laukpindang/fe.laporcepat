@@ -103,7 +103,7 @@ function HeaderInner() {
 					<div className="flex min-w-0 items-center gap-2">
 						<span
 							aria-hidden="true"
-							className="size-1.5 shrink-0 rounded-full bg-gov-gold"
+							className="size-1.5 shrink-0 rounded-full bg-blue-400"
 						/>
 						<span className="truncate font-medium tracking-[0.03em]">
 							{utilityLeftText}
@@ -121,7 +121,7 @@ function HeaderInner() {
 						) : (
 							<a
 								href="tel:112"
-								className="rounded-full bg-gov-red px-2.5 py-0.5 text-[11px] font-semibold text-white transition-opacity hover:opacity-90"
+								className="rounded-full border border-white/15 bg-gov-navy-muted px-2.5 py-0.5 text-[11px] font-semibold text-white transition-colors hover:bg-[#1e4075]"
 							>
 								Darurat 112
 							</a>

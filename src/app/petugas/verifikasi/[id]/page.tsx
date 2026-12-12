@@ -126,7 +126,7 @@ export default function VerifikasiDetail() {
 							{id || 'PGD-0000-0000'}
 						</span>
 						<Badge variant={statusVariant}>{displayStatus}</Badge>
-						<Badge variant="info">Mode Anonim Aktif (Identitas Terlindungi)</Badge>
+						<Badge variant="tint">Mode Anonim Aktif (Identitas Terlindungi)</Badge>
 					</div>
 
 					<h1 className="mt-2.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
@@ -136,7 +136,7 @@ export default function VerifikasiDetail() {
 					</h1>
 				</div>
 
-				<Badge variant="amber" className="shrink-0">
+				<Badge variant="secondary" className="shrink-0">
 					Tenggat Verifikasi: Sisa 18 Jam Kerja
 				</Badge>
 			</div>
@@ -144,11 +144,9 @@ export default function VerifikasiDetail() {
 			{feedback && (
 				<output
 					className={`mt-5 flex w-full items-center gap-2.5 rounded-xl border px-4 py-3 text-xs font-semibold ${
-						feedback.tone === 'success'
-							? 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300'
-							: feedback.tone === 'destructive'
-								? 'border-red-200 bg-red-50 text-red-800 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300'
-								: 'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-300'
+						feedback.tone === 'destructive'
+							? 'border-border bg-secondary text-foreground dark:bg-slate-800 dark:text-slate-100'
+							: 'border-blue-200 bg-gov-tint-blue text-gov-tint-blue-fg dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-200'
 					}`}
 				>
 					<CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
@@ -218,11 +216,11 @@ export default function VerifikasiDetail() {
 									Area Sekitar Lokasi
 								</span>
 							</div>
-							<div className="flex h-20 flex-col justify-end rounded-xl border border-emerald-300 bg-emerald-50 p-3 dark:border-emerald-900/60 dark:bg-emerald-950/30">
-								<span className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+							<div className="flex h-20 flex-col justify-end rounded-xl border border-blue-200 bg-gov-tint-blue p-3 dark:border-blue-900/60 dark:bg-blue-950/40">
+								<span className="text-xs font-bold text-gov-tint-blue-fg dark:text-blue-200">
 									[MAP] Pin Lokasi GIS
 								</span>
-								<span className="text-[11px] text-emerald-700 dark:text-emerald-400">
+								<span className="text-[11px] text-primary dark:text-blue-300">
 									Kec. {pengaduan.kecamatan || 'Kab. Bandung'}
 								</span>
 							</div>
@@ -235,7 +233,7 @@ export default function VerifikasiDetail() {
 							<h2 className="text-base font-bold text-foreground">
 								Data Pelapor &amp; Perlindungan Privasi
 							</h2>
-							<Badge variant="success">
+							<Badge variant="tint">
 								<ShieldCheck className="size-3" aria-hidden="true" />
 								Terverifikasi NIK / SSO Warga
 							</Badge>
@@ -281,14 +279,14 @@ export default function VerifikasiDetail() {
 							<h2 className="text-base font-bold text-foreground">
 								Riwayat Status &amp; Jejak Audit Sistem
 							</h2>
-							<span className="text-xs font-semibold text-gov-emerald">
+							<span className="text-xs font-semibold text-primary">
 								3 Tahap Tercatat Otomatis
 							</span>
 						</div>
 
 						<ol className="mt-5 space-y-4">
 							<li className="flex items-start gap-3">
-								<span className="mt-1 size-2.5 shrink-0 rounded-full bg-gov-emerald" />
+								<span className="mt-1 size-2.5 shrink-0 rounded-full bg-gov-navy dark:bg-primary" />
 								<div>
 									<p className="text-xs font-bold text-foreground">
 										Laporan Diterima &amp; Tiket Diterbitkan (
@@ -314,7 +312,7 @@ export default function VerifikasiDetail() {
 								</div>
 							</li>
 							<li className="flex items-start gap-3">
-								<span className="mt-1 size-2.5 shrink-0 rounded-full bg-gov-amber" />
+								<span className="mt-1 size-2.5 shrink-0 rounded-full bg-slate-400 dark:bg-slate-500" />
 								<div>
 									<p className="text-xs font-bold text-foreground">
 										Status Terkini: {displayStatus}
@@ -411,8 +409,8 @@ export default function VerifikasiDetail() {
 												className={`rounded-lg border py-2 text-xs font-semibold transition-colors ${
 													active
 														? p === 'Mendesak'
-															? 'border-destructive bg-destructive/10 text-destructive'
-															: 'border-gov-amber bg-amber-50 text-gov-amber dark:bg-amber-950/40'
+															? 'border-gov-navy bg-gov-navy text-white dark:border-primary dark:bg-primary'
+															: 'border-primary bg-gov-tint-blue text-gov-tint-blue-fg dark:bg-blue-950/60 dark:text-blue-200'
 														: 'border-border bg-background text-muted-foreground hover:text-foreground'
 												}`}
 											>
@@ -514,7 +512,7 @@ export default function VerifikasiDetail() {
 
 							<Button
 								type="button"
-								variant="destructive"
+								variant="navy"
 								size="lg"
 								className="w-full"
 								onClick={handleReject}

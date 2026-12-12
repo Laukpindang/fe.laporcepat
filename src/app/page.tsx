@@ -26,7 +26,7 @@ import { buttonVariants } from '@/components/ui/button'
 const kanalResmi = [
 	{
 		badge: 'DARURAT 24 JAM',
-		variant: 'destructive' as const,
+		variant: 'navy' as const,
 		judul: 'Call Center 112',
 		isi: 'Layanan bebas pulsa untuk kejadian darurat di wilayah Kab. Bandung.',
 		href: 'tel:112',
@@ -34,7 +34,7 @@ const kanalResmi = [
 	},
 	{
 		badge: 'KANAL NASIONAL',
-		variant: 'amber' as const,
+		variant: 'secondary' as const,
 		judul: 'Terhubung SP4N-LAPOR!',
 		isi: 'Eskalasi laporan lintas instansi ke portal nasional lapor.go.id.',
 		href: '#informasi-publik',
@@ -42,7 +42,7 @@ const kanalResmi = [
 	},
 	{
 		badge: 'UU NO. 14/2008 KIP',
-		variant: 'info' as const,
+		variant: 'tint' as const,
 		judul: 'PPID Kab. Bandung',
 		isi: 'Akses informasi berkala, serta merta, dan setiap saat bagi publik.',
 		href: '#informasi-publik',
@@ -50,7 +50,7 @@ const kanalResmi = [
 	},
 	{
 		badge: 'TRANSPARANSI',
-		variant: 'success' as const,
+		variant: 'secondary' as const,
 		judul: 'Peta Pengaduan Wilayah',
 		isi: 'Pantau sebaran perbaikan fasilitas umum di 31 kecamatan.',
 		href: '#peta',
@@ -92,37 +92,37 @@ const kategori = [
 		nama: 'Jalan & Jembatan',
 		isi: 'Lubang, retak, jembatan rusak, dan marka jalan pudar.',
 		sla: 'SLA 14 HARI',
-		variant: 'info' as const
+		variant: 'tint' as const
 	},
 	{
 		nama: 'Penerangan Jalan',
 		isi: 'Lampu padam, tiang miring, dan kabel menjuntai.',
 		sla: 'SLA 7 HARI',
-		variant: 'amber' as const
+		variant: 'secondary' as const
 	},
 	{
 		nama: 'Drainase & Banjir',
 		isi: 'Selokan tersumbat, genangan air, dan tanggul rusak.',
 		sla: 'SLA 7 HARI',
-		variant: 'destructive' as const
+		variant: 'tint' as const
 	},
 	{
 		nama: 'Taman & Ruang Terbuka',
 		isi: 'Fasilitas taman kota, lapangan, dan area publik warga.',
 		sla: 'SLA 10 HARI',
-		variant: 'success' as const
+		variant: 'secondary' as const
 	},
 	{
 		nama: 'Transportasi Umum',
 		isi: 'Halte, terminal, rambu lalu lintas, dan sarana angkutan.',
 		sla: 'SLA 14 HARI',
-		variant: 'info' as const
+		variant: 'tint' as const
 	},
 	{
 		nama: 'Kesehatan & Pendidikan',
 		isi: 'Puskesmas, posyandu, dan sarana sekolah negeri.',
 		sla: 'SLA 14 HARI',
-		variant: 'info' as const
+		variant: 'secondary' as const
 	}
 ]
 
@@ -144,7 +144,7 @@ const faq = [
 		a: 'Buka menu Pengaduan Saya atau gunakan kolom Lacak Pengaduan. Status berubah dari Diterima, Diverifikasi, Diproses, hingga Selesai, lengkap dengan tanggapan petugas.'
 	},
 	{
-		q: 'Apakah identitas saya aman dengan mode Anonim & Rahasia?',
+		q: 'Apakah identitas saya aman dengan mode Anonim?',
 		a: 'Data pribadi hanya digunakan untuk verifikasi internal petugas sesuai UU KIP dan tidak ditampilkan kepada publik.'
 	}
 ]
@@ -152,7 +152,7 @@ const faq = [
 const informasiKip = [
 	{
 		tag: 'BERKALA',
-		variant: 'info' as const,
+		variant: 'tint' as const,
 		judul: 'Informasi Berkala',
 		isi: 'Laporan kinerja OPD, realisasi SLA triwulan, dan ringkasan anggaran fasilitas umum.',
 		cta: 'Lihat dokumen →',
@@ -160,7 +160,7 @@ const informasiKip = [
 	},
 	{
 		tag: 'SERTA MERTA',
-		variant: 'amber' as const,
+		variant: 'secondary' as const,
 		judul: 'Informasi Serta Merta',
 		isi: 'Peringatan dini banjir, penutupan jalan darurat, dan gangguan utilitas vital.',
 		cta: 'Pantau info →',
@@ -168,7 +168,7 @@ const informasiKip = [
 	},
 	{
 		tag: 'SETIAP SAAT',
-		variant: 'success' as const,
+		variant: 'tint' as const,
 		judul: 'Informasi Setiap Saat',
 		isi: 'Daftar pengaduan publik terverifikasi, SOP disposisi, dan regulasi layanan.',
 		cta: 'Akses arsip →',
@@ -218,7 +218,7 @@ export default function Home() {
 						<span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-blue-100">
 							<span
 								aria-hidden="true"
-								className="size-2 rounded-full bg-emerald-400"
+								className="size-2 rounded-full bg-blue-400"
 							/>
 							Layanan Resmi Pemkab Bandung · Terintegrasi SP4N-LAPOR!
 						</span>
@@ -236,7 +236,7 @@ export default function Home() {
 						<div className="flex flex-wrap items-center gap-3 pt-1">
 							<Link
 								href="/pengaduan/baru"
-								className={buttonVariants({ variant: 'gold', size: 'lg' })}
+								className={buttonVariants({ variant: 'inverse', size: 'lg' })}
 							>
 								Buat Pengaduan Sekarang
 								<ArrowRight className="size-4" aria-hidden="true" />
@@ -252,21 +252,21 @@ export default function Home() {
 						<div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-slate-300">
 							<span className="inline-flex items-center gap-1.5">
 								<CheckCircle2
-									className="size-3.5 text-emerald-400"
+									className="size-3.5 text-blue-300"
 									aria-hidden="true"
 								/>
 								Gratis &amp; Resmi
 							</span>
 							<span className="inline-flex items-center gap-1.5">
 								<CheckCircle2
-									className="size-3.5 text-emerald-400"
+									className="size-3.5 text-blue-300"
 									aria-hidden="true"
 								/>
 								31 Kecamatan Terlayani
 							</span>
 							<span className="inline-flex items-center gap-1.5">
 								<CheckCircle2
-									className="size-3.5 text-emerald-400"
+									className="size-3.5 text-blue-300"
 									aria-hidden="true"
 								/>
 								Transparan &amp; Terukur SLA
@@ -280,10 +280,10 @@ export default function Home() {
 							<p className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
 								KINERJA PENANGANAN KAB. BANDUNG
 							</p>
-							<span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+							<span className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/30 bg-blue-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-blue-200">
 								<span
 									aria-hidden="true"
-									className="size-1.5 rounded-full bg-emerald-400"
+									className="size-1.5 rounded-full bg-blue-400"
 								/>
 								Data Terbuka
 							</span>
@@ -322,7 +322,7 @@ export default function Home() {
 
 						<div className="mt-5 grid grid-cols-3 gap-3">
 							<div className="rounded-xl border border-white/10 bg-[#091A36]/75 p-3.5">
-								<p className="text-xl font-bold text-gov-gold">91%</p>
+								<p className="text-xl font-bold text-white">91%</p>
 								<p className="mt-1 text-[11px] text-slate-300">Sesuai SLA</p>
 							</div>
 							<div className="rounded-xl border border-white/10 bg-[#091A36]/75 p-3.5">
@@ -413,14 +413,14 @@ export default function Home() {
 								key={step.no}
 								className={`rounded-xl border p-5 transition-colors ${
 									step.highlight
-										? 'border-emerald-300 bg-emerald-50/70 dark:border-emerald-800/60 dark:bg-emerald-950/30'
+										? 'border-blue-200 bg-gov-tint-blue/80 dark:border-blue-900/60 dark:bg-blue-950/30'
 										: 'border-border bg-background'
 								}`}
 							>
 								<span
 									className={`inline-flex rounded-md px-2 py-1 text-xs font-bold ${
 										step.highlight
-											? 'bg-gov-emerald text-white'
+											? 'bg-gov-navy text-white dark:bg-primary'
 											: 'bg-primary text-primary-foreground'
 									}`}
 								>
@@ -543,7 +543,7 @@ export default function Home() {
 							<Link
 								href="/pengaduan/baru"
 								className={buttonVariants({
-									variant: 'gold',
+									variant: 'inverse',
 									size: 'lg',
 									className: 'w-full justify-center'
 								})}
@@ -572,16 +572,16 @@ export default function Home() {
 				className="mx-auto w-full max-w-[1440px] space-y-14 px-4 pb-16 sm:px-8 lg:px-20"
 			>
 				{/* Darurat 112 Banner */}
-				<div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-red-200 bg-red-50/80 p-6 sm:flex-row sm:items-center dark:border-red-900/60 dark:bg-red-950/30">
+				<div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-card p-6 shadow-xs sm:flex-row sm:items-center">
 					<div className="flex items-start gap-4 sm:items-center">
-						<span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gov-red text-sm font-bold text-white">
+						<span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gov-navy text-sm font-bold text-white">
 							112
 						</span>
 						<div>
-							<h3 className="text-base font-bold text-red-900 dark:text-red-200">
+							<h3 className="text-base font-bold text-foreground">
 								Butuh Penanganan Darurat Segera? Hubungi Bandung Siaga 112
 							</h3>
-							<p className="mt-0.5 text-xs text-red-700 dark:text-red-300">
+							<p className="mt-0.5 text-xs text-muted-foreground">
 								Untuk kebakaran, bencana alam, kecelakaan, atau kegawatdaruratan
 								medis di Kab. Bandung — aktif 24 jam, bebas pulsa.
 							</p>
@@ -589,7 +589,11 @@ export default function Home() {
 					</div>
 					<a
 						href="tel:112"
-						className="inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-gov-red px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+						className={buttonVariants({
+							variant: 'navy',
+							size: 'lg',
+							className: 'shrink-0'
+						})}
 					>
 						Hubungi 112 Sekarang
 					</a>

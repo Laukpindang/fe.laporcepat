@@ -131,7 +131,7 @@ export default function Footer() {
 							<div className="mt-4 space-y-2 rounded-xl border border-white/10 bg-white/[0.04] p-4 text-xs">
 								<div className="flex items-center justify-between">
 									<span className="text-slate-400">Pengunjung Hari Ini</span>
-									<span className="font-bold tabular-nums text-gov-gold">
+									<span className="font-bold tabular-nums text-white">
 										3.412
 									</span>
 								</div>

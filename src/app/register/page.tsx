@@ -116,7 +116,7 @@ export default function Register() {
 					<ol className="mt-8 space-y-4">
 						{registerSteps.map((step) => (
 							<li key={step.no} className="flex items-center gap-3.5">
-								<span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gov-gold text-xs font-bold text-gov-navy">
+								<span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white text-xs font-bold text-gov-navy">
 									{step.no}
 								</span>
 								<span className="text-sm font-medium text-slate-100">
@@ -127,7 +127,7 @@ export default function Register() {
 					</ol>
 
 					<div className="mt-8 rounded-xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur-sm">
-						<div className="flex items-center gap-2 text-xs font-bold text-gov-gold">
+						<div className="flex items-center gap-2 text-xs font-bold text-blue-200">
 							<ShieldCheck className="size-4" aria-hidden="true" />
 							<span>Keamanan Data UU PDP &amp; UU KIP</span>
 						</div>
