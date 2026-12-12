@@ -1,30 +1,27 @@
 'use client'
 
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-
+import { useSearchParams } from 'next/navigation'
+import { Suspense } from 'react'
 import AdminDashboard from './dashboard'
 import AdminPengguna from './pengguna'
 
-const adminTabs = ['Dashboard', 'Manajemen Pengguna']
+function AdminContent() {
+	const searchParams = useSearchParams()
+	const tab = searchParams.get('tab')
+
+	const isPengguna = tab === 'pengguna'
+
+	return (
+		<div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-8 lg:px-20">
+			{isPengguna ? <AdminPengguna /> : <AdminDashboard />}
+		</div>
+	)
+}
 
 export default function Admin() {
 	return (
-		<div className="relative min-h-screen overflow-hidden px-6 pb-24 pt-24 antialiased">
-			<Tabs>
-				<TabsList>
-					{adminTabs.map((t) => (
-						<TabsTrigger key={t} value={t}>
-							{t}
-						</TabsTrigger>
-					))}
-				</TabsList>
-				<TabsContent value="Dashboard">
-					<AdminDashboard />
-				</TabsContent>
-				<TabsContent value="Manajemen Pengguna">
-					<AdminPengguna />
-				</TabsContent>
-			</Tabs>
-		</div>
+		<Suspense fallback={null}>
+			<AdminContent />
+		</Suspense>
 	)
 }

@@ -38,7 +38,7 @@ export const initialLaporanPengaduan: Pengaduan = {
 }
 
 export async function getPengaduan(): Promise<Pengaduan[]> {
-	const response = await fetch('http://localhost:3000/data/pengaduan.json')
+	const response = await fetch('/data/pengaduan.json')
 	if (!response.ok) {
 		throw new Error(`Failed to fetch traits: ${response.status}`)
 	}
@@ -53,7 +53,7 @@ export async function getPengaduanTerlambat() {
 	const sekarang = getTodayLocalDate()
 
 	return pengaduanList.filter((p) => {
-		if (p.status === ('selesai' as Status_pengaduan)) return false
+		if (p.status === 'Selesai' || p.status === 'Ditolak') return false
 
 		const sla = SLA_STANDAR[p.kategori as PengaduanKategori]
 		if (!sla) return false

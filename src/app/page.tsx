@@ -1,72 +1,125 @@
+import {
+	ArrowRight,
+	Building2,
+	CheckCircle2,
+	FileText,
+	Globe,
+	MapPin,
+	PhoneCall,
+	ShieldCheck
+} from 'lucide-react'
 import Link from 'next/link'
 
+import { QuickTicketTracker } from '@/components/home-interactive'
 import {
 	Accordion,
 	AccordionContent,
 	AccordionItem,
 	AccordionTrigger
 } from '@/components/ui/accordion'
+import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
+
+const kanalResmi = [
+	{
+		badge: 'DARURAT 24 JAM',
+		variant: 'navy' as const,
+		judul: 'Call Center 112',
+		isi: 'Layanan bebas pulsa untuk kejadian darurat di wilayah Kab. Bandung.',
+		href: 'tel:112',
+		icon: PhoneCall
+	},
+	{
+		badge: 'KANAL NASIONAL',
+		variant: 'secondary' as const,
+		judul: 'Terhubung SP4N-LAPOR!',
+		isi: 'Eskalasi laporan lintas instansi ke portal nasional lapor.go.id.',
+		href: '#informasi-publik',
+		icon: Globe
+	},
+	{
+		badge: 'UU NO. 14/2008 KIP',
+		variant: 'tint' as const,
+		judul: 'PPID Kab. Bandung',
+		isi: 'Akses informasi berkala, serta merta, dan setiap saat bagi publik.',
+		href: '#informasi-publik',
+		icon: FileText
+	},
+	{
+		badge: 'TRANSPARANSI',
+		variant: 'secondary' as const,
+		judul: 'Peta Pengaduan Wilayah',
+		isi: 'Pantau sebaran perbaikan fasilitas umum di 31 kecamatan.',
+		href: '#peta',
+		icon: MapPin
+	}
+]
 
 const alur = [
 	{
 		no: '01',
-		judul: 'Daftar & masuk',
-		isi: 'Buat akun dengan NIK dan email. Cukup sekali, lalu semua pengaduan Anda tercatat di satu tempat.'
+		judul: 'Daftar & Masuk',
+		isi: 'Buat akun dengan NIK dan email sekali saja agar semua laporan terdokumentasi.'
 	},
 	{
 		no: '02',
-		judul: 'Isi formulir pengaduan',
-		isi: 'Pilih kategori fasilitas, tulis keluhan, tandai lokasi, dan unggah foto bukti dari ponsel Anda.'
+		judul: 'Isi Formulir',
+		isi: 'Pilih kategori fasilitas, tulis keluhan, tandai lokasi, dan unggah foto bukti.'
 	},
 	{
 		no: '03',
-		judul: 'Diverifikasi petugas',
-		isi: 'Petugas memeriksa kelengkapan dan kebenaran laporan sebelum diteruskan ke instansi terkait.'
+		judul: 'Verifikasi Petugas',
+		isi: 'Petugas memeriksa kelengkapan dan kebenaran laporan sebelum disposisi.'
 	},
 	{
 		no: '04',
 		judul: 'Disposisi ke OPD',
-		isi: 'Laporan valid dikirim ke perangkat daerah yang berwenang, lengkap dengan batas waktu penyelesaian.'
+		isi: 'Laporan valid dikirim ke perangkat daerah berwenang lengkap dengan SLA.'
 	},
 	{
 		no: '05',
-		judul: 'Pantau sampai selesai',
-		isi: 'Lihat setiap perubahan status secara real time dan terima tanggapan resmi setelah diselesaikan.'
+		judul: 'Pantau Selesai',
+		isi: 'Pantau perubahan status real-time dan terima tanggapan resmi OPD.',
+		highlight: true
 	}
-]
-
-const statistik = [
-	{ angka: '12.480', label: 'Pengaduan diterima' },
-	{ angka: '91%', label: 'Diselesaikan sesuai SLA' },
-	{ angka: '2,4 hari', label: 'Rata-rata waktu respons' },
-	{ angka: '31', label: 'Kecamatan terlayani' }
 ]
 
 const kategori = [
 	{
-		nama: 'Jalan & jembatan',
-		isi: 'Lubang, retak, jembatan rusak, marka jalan pudar.'
+		nama: 'Jalan & Jembatan',
+		isi: 'Lubang, retak, jembatan rusak, dan marka jalan pudar.',
+		sla: 'SLA 14 HARI',
+		variant: 'tint' as const
 	},
 	{
-		nama: 'Penerangan jalan',
-		isi: 'Lampu padam, tiang miring, kabel menjuntai.'
+		nama: 'Penerangan Jalan',
+		isi: 'Lampu padam, tiang miring, dan kabel menjuntai.',
+		sla: 'SLA 7 HARI',
+		variant: 'secondary' as const
 	},
 	{
-		nama: 'Drainase & banjir',
-		isi: 'Selokan tersumbat, genangan, tanggul rusak.'
+		nama: 'Drainase & Banjir',
+		isi: 'Selokan tersumbat, genangan air, dan tanggul rusak.',
+		sla: 'SLA 7 HARI',
+		variant: 'tint' as const
 	},
 	{
-		nama: 'Taman & ruang terbuka',
-		isi: 'Fasilitas taman, lapangan, dan area publik.'
+		nama: 'Taman & Ruang Terbuka',
+		isi: 'Fasilitas taman kota, lapangan, dan area publik warga.',
+		sla: 'SLA 10 HARI',
+		variant: 'secondary' as const
 	},
 	{
-		nama: 'Transportasi umum',
-		isi: 'Halte, terminal, rambu, dan sarana angkutan.'
+		nama: 'Transportasi Umum',
+		isi: 'Halte, terminal, rambu lalu lintas, dan sarana angkutan.',
+		sla: 'SLA 14 HARI',
+		variant: 'tint' as const
 	},
 	{
-		nama: 'Kesehatan & pendidikan',
-		isi: 'Puskesmas, posyandu, dan sarana sekolah negeri.'
+		nama: 'Kesehatan & Pendidikan',
+		isi: 'Puskesmas, posyandu, dan sarana sekolah negeri.',
+		sla: 'SLA 14 HARI',
+		variant: 'secondary' as const
 	}
 ]
 
@@ -85,118 +138,552 @@ const faq = [
 	},
 	{
 		q: 'Bagaimana saya tahu status pengaduan saya?',
-		a: 'Buka menu Pengaduan Saya. Status berubah dari Diterima, Diverifikasi, Diproses, hingga Selesai, lengkap dengan tanggapan petugas.'
+		a: 'Buka menu Pengaduan Saya atau gunakan kolom Lacak Pengaduan. Status berubah dari Diterima, Diverifikasi, Diproses, hingga Selesai, lengkap dengan tanggapan petugas.'
 	},
 	{
-		q: 'Apakah identitas saya aman?',
-		a: 'Data pribadi hanya digunakan untuk verifikasi dan tidak ditampilkan kepada publik.'
+		q: 'Apakah identitas saya aman dengan mode Anonim?',
+		a: 'Data pribadi hanya digunakan untuk verifikasi internal petugas sesuai UU KIP dan tidak ditampilkan kepada publik.'
 	}
 ]
 
+const informasiKip = [
+	{
+		tag: 'BERKALA',
+		variant: 'tint' as const,
+		judul: 'Informasi Berkala',
+		isi: 'Laporan kinerja OPD, realisasi SLA triwulan, dan ringkasan anggaran fasilitas umum.',
+		cta: 'Lihat dokumen →',
+		href: '/pengaduan'
+	},
+	{
+		tag: 'SERTA MERTA',
+		variant: 'secondary' as const,
+		judul: 'Informasi Serta Merta',
+		isi: 'Peringatan dini banjir, penutupan jalan darurat, dan gangguan utilitas vital.',
+		cta: 'Pantau info →',
+		href: '#peta'
+	},
+	{
+		tag: 'SETIAP SAAT',
+		variant: 'tint' as const,
+		judul: 'Informasi Setiap Saat',
+		isi: 'Daftar pengaduan publik terverifikasi, SOP disposisi, dan regulasi layanan.',
+		cta: 'Akses arsip →',
+		href: '/pengaduan'
+	}
+]
+
+const siaranGpr = [
+	{
+		tanggal: '10 Des 2026 · Dinas PUTR',
+		judul: 'Percepatan Perbaikan 18 Ruas Jalan Strategis Soreang–Banjaran Rampung Q4'
+	},
+	{
+		tanggal: '08 Des 2026 · Diskominfo',
+		judul: 'Integrasi LaporCepat dengan SP4N-LAPOR! Percepat Disposisi Lintas OPD'
+	},
+	{
+		tanggal: '05 Des 2026 · BPBD Kab. Bandung',
+		judul: 'Kesiapsiagaan Drainase & Kanal Laporan Genangan Musim Hujan'
+	}
+]
+
+const counterDigits = ['1', '2', '.', '4', '8', '0']
+
 export default function Home() {
 	return (
-		<div>
-			{/* Hero */}
-			<section className="h-dvh max-w-5xl mx-auto flex flex-col justify-center items-center text-center gap-4">
-				<span className="flex items-center justify-center px-3 py-2 gap-2 border rounded-full text-xs bg-accent w-fit">
-					<span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-					Layanan resmi Pemerintah Kabupaten Bandung
-				</span>
-				<h1 className="text-5xl">Laporkan fasilitas umum yang bermasalah.</h1>
-				<p className="text-lg text-muted-foreground">
-					Sampaikan pengaduan dalam hitungan menit, pantau prosesnya secara
-					terbuka, dan ketahui kapan masalah diselesaikan. Satu pintu untuk
-					seluruh warga Kabupaten Bandung.
-				</p>
-				<div className="flex items-center gap-3">
-					<Link href="/pengaduan/baru" className={buttonVariants()}>
-						Buat Pengaduan
-					</Link>
+		<div className="flex flex-col">
+			{/* Band 1: Hero Banner */}
+			<section className="relative overflow-hidden bg-gradient-to-br from-[#0B2245] via-[#0F2C59] to-[#0B2245] pb-16 pt-8 text-white sm:pb-24 sm:pt-16">
+				<div
+					aria-hidden="true"
+					className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl"
+				/>
+				<svg
+					viewBox="0 0 1440 120"
+					preserveAspectRatio="none"
+					aria-hidden="true"
+					className="pointer-events-none absolute inset-x-0 bottom-0 h-20 w-full fill-white/[0.04]"
+				>
+					<title>Siluet pegunungan Kabupaten Bandung</title>
+					<path d="M0 120V82L180 34L360 72L560 22L790 68L1020 18L1240 58L1440 28V120H0Z" />
+				</svg>
+
+				<div className="relative mx-auto grid max-w-[1440px] items-center gap-10 px-4 sm:px-8 lg:grid-cols-[1.2fr_0.95fr] lg:px-20">
+					{/* Hero Left */}
+					<div className="flex flex-col items-start gap-5">
+						<span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 text-xs font-medium text-blue-100">
+							<span
+								aria-hidden="true"
+								className="size-2 rounded-full bg-blue-400"
+							/>
+							Layanan Resmi Pemkab Bandung · Terintegrasi SP4N-LAPOR!
+						</span>
+
+						<h1 className="text-[clamp(1.75rem,1.25rem+2.5vw,3rem)] font-bold leading-[1.14] tracking-tight">
+							Laporkan Fasilitas Umum Bermasalah, Pantau Hingga Tuntas.
+						</h1>
+
+						<p className="max-w-xl text-base leading-relaxed text-slate-300">
+							Portal satu pintu warga Kabupaten Bandung untuk menyampaikan
+							keluhan infrastruktur, memantau disposisi OPD secara terbuka, dan
+							memastikan penanganan sesuai SLA.
+						</p>
+
+						<div className="flex w-full flex-col gap-3 pt-1 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+							<Link
+								href="/pengaduan/baru"
+								className={buttonVariants({
+									variant: 'inverse',
+									size: 'lg',
+									className: 'w-full justify-center sm:w-auto'
+								})}
+							>
+								Buat Pengaduan Sekarang
+								<ArrowRight className="size-4" aria-hidden="true" />
+							</Link>
+							<Link
+								href="#alur"
+								className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/20 sm:w-auto"
+							>
+								Pelajari Alur &amp; SLA
+							</Link>
+						</div>
+
+						<div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 text-xs text-slate-300">
+							<span className="inline-flex items-center gap-1.5">
+								<CheckCircle2
+									className="size-3.5 text-blue-300"
+									aria-hidden="true"
+								/>
+								Gratis &amp; Resmi
+							</span>
+							<span className="inline-flex items-center gap-1.5">
+								<CheckCircle2
+									className="size-3.5 text-blue-300"
+									aria-hidden="true"
+								/>
+								31 Kecamatan Terlayani
+							</span>
+							<span className="inline-flex items-center gap-1.5">
+								<CheckCircle2
+									className="size-3.5 text-blue-300"
+									aria-hidden="true"
+								/>
+								Transparan &amp; Terukur SLA
+							</span>
+						</div>
+					</div>
+
+					{/* Hero Right: Live Accountability Card */}
+					<div className="rounded-2xl border border-white/15 bg-white/[0.06] p-6 shadow-2xl backdrop-blur-md">
+						<div className="flex items-center justify-between gap-2">
+							<p className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
+								KINERJA PENANGANAN KAB. BANDUNG
+							</p>
+							<span className="inline-flex items-center gap-1.5 rounded-full border border-blue-400/30 bg-blue-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-blue-200">
+								<span
+									aria-hidden="true"
+									className="size-1.5 rounded-full bg-blue-400"
+								/>
+								Data Terbuka
+							</span>
+						</div>
+
+						<div className="mt-5 flex flex-wrap items-center gap-4">
+							<span className="sr-only">12.480</span>
+							<div
+								aria-hidden="true"
+								className="flex items-center gap-1.5"
+							>
+								{counterDigits.map((digit, index) =>
+									digit === '.' ? (
+										<span
+											key={`sep-${index.toString()}`}
+											className="px-0.5 text-xl font-bold text-slate-400"
+										>
+											.
+										</span>
+									) : (
+										<span
+											key={`digit-${index.toString()}`}
+											className="flex h-9 w-7 items-center justify-center rounded-lg border border-white/15 bg-[#091A36] text-lg font-bold tabular-nums text-white sm:h-11 sm:w-9 sm:text-2xl"
+										>
+											{digit}
+										</span>
+									)
+								)}
+							</div>
+							<p className="text-xs leading-snug text-slate-300">
+								Pengaduan Warga
+								<br />
+								Telah Ditangani
+							</p>
+						</div>
+
+						<div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
+							<div className="rounded-xl border border-white/10 bg-[#091A36]/75 p-3.5">
+								<p className="text-xl font-bold text-white">91%</p>
+								<p className="mt-1 text-[11px] text-slate-300">Sesuai SLA</p>
+							</div>
+							<div className="rounded-xl border border-white/10 bg-[#091A36]/75 p-3.5">
+								<p className="text-xl font-bold text-white">2,4 hari</p>
+								<p className="mt-1 text-[11px] text-slate-300">
+									Rata-rata Respons
+								</p>
+							</div>
+							<div className="rounded-xl border border-white/10 bg-[#091A36]/75 p-3.5">
+								<p className="text-xl font-bold text-white">31</p>
+								<p className="mt-1 text-[11px] text-slate-300">
+									Kecamatan Aktif
+								</p>
+							</div>
+						</div>
+
+						<p className="mt-5 border-t border-white/10 pt-3.5 text-[11px] text-slate-400">
+							Dikelola &amp; Terintegrasi: Diskominfo Kab. Bandung · SP4N-LAPOR!
+							· BSrE
+						</p>
+					</div>
+				</div>
+			</section>
+
+			{/* Overlapping Quick Ticket Tracker */}
+			<div className="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-20">
+				<QuickTicketTracker />
+			</div>
+
+			{/* Official Channels Strip */}
+			<section className="mx-auto w-full max-w-[1440px] px-4 pb-16 pt-12 sm:px-8 lg:px-20">
+				<div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+					<h2 className="text-base font-bold text-foreground">
+						Kanal Resmi &amp; Layanan Informasi Kabupaten Bandung
+					</h2>
+					<p className="text-xs text-muted-foreground">
+						Sesuai standar layanan publik &amp; UU No. 14/2008 KIP
+					</p>
+				</div>
+
+				<div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+					{kanalResmi.map((item) => {
+						const Icon = item.icon
+						return (
+							<a
+								key={item.judul}
+								href={item.href}
+								className="group flex flex-col justify-between rounded-xl border border-border bg-card p-5 shadow-xs transition-all hover:border-primary/40 hover:shadow-md"
+							>
+								<div>
+									<div className="flex items-center justify-between gap-2">
+										<Badge variant={item.variant}>{item.badge}</Badge>
+										<Icon
+											className="size-4 text-muted-foreground transition-colors group-hover:text-primary"
+											aria-hidden="true"
+										/>
+									</div>
+									<h3 className="mt-3 text-sm font-bold text-foreground">
+										{item.judul}
+									</h3>
+									<p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+										{item.isi}
+									</p>
+								</div>
+							</a>
+						)
+					})}
+				</div>
+			</section>
+
+			{/* Band 2: Alur Pengaduan 5 Langkah */}
+			<section id="alur" className="border-y border-border bg-card py-16">
+				<div className="mx-auto max-w-[1440px] px-4 sm:px-8 lg:px-20">
+					<p className="text-xs font-bold uppercase tracking-wider text-primary">
+						ALUR LAYANAN · TERUKUR &amp; TRANSPARAN
+					</p>
+					<h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+						Tidak Ada Lagi Pengaduan yang Hilang Tanpa Kabar
+					</h2>
+					<p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+						Dari laporan masuk hingga selesai, setiap langkah tercatat dan dapat
+						Anda pantau secara terbuka.
+					</p>
+
+					<div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+						{alur.map((step) => (
+							<div
+								key={step.no}
+								className={`rounded-xl border p-5 transition-colors ${
+									step.highlight
+										? 'border-blue-200 bg-gov-tint-blue/80 dark:border-blue-900/60 dark:bg-blue-950/30'
+										: 'border-border bg-background'
+								}`}
+							>
+								<span
+									className={`inline-flex rounded-md px-2 py-1 text-xs font-bold ${
+										step.highlight
+											? 'bg-gov-navy text-white dark:bg-primary'
+											: 'bg-primary text-primary-foreground'
+									}`}
+								>
+									{step.no}
+								</span>
+								<h3 className="mt-4 text-sm font-bold text-foreground">
+									{step.judul}
+								</h3>
+								<p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+									{step.isi}
+								</p>
+							</div>
+						))}
+					</div>
+				</div>
+			</section>
+
+			{/* Band 3: 6 Kategori Fasilitas Umum */}
+			<section
+				id="kategori"
+				className="mx-auto w-full max-w-[1440px] px-4 py-16 sm:px-8 lg:px-20"
+			>
+				<div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+					<div>
+						<p className="text-xs font-bold uppercase tracking-wider text-primary">
+							CAKUPAN LAYANAN PUBLIK KABUPATEN BANDUNG
+						</p>
+						<h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+							Untuk Setiap Fasilitas Umum
+						</h2>
+						<p className="mt-2 text-sm text-muted-foreground">
+							Pilih kategori yang paling sesuai, petugas akan meneruskannya ke
+							OPD yang tepat.
+						</p>
+					</div>
 					<Link
-						href="/login"
+						href="/pengaduan/baru"
 						className={buttonVariants({ variant: 'outline' })}
 					>
-						Masuk ke Akun
+						Buat Pengaduan Baru →
 					</Link>
 				</div>
-				<p className="text-muted-foreground">
-					Gratis · Transparan · Dipantau SLA
-				</p>
-			</section>
 
-			{/* Alur */}
-			<section className="max-w-5xl mx-auto mb-24 flex flex-col justify-center gap-5">
-				<h2 className="text-5xl">
-					Tidak ada lagi pengaduan <br /> yang hilang tanpa kabar.
-				</h2>
-				<p className="text-lg text-muted-foreground">
-					Dari laporan masuk hingga selesai, setiap langkah tercatat dan bisa
-					Anda pantau.
-				</p>
-				<div className="divide-y border-y border-accent">
-					{alur.map((a) => (
-						<div key={a.no} className="grid md:grid-cols-12 gap-3 py-8">
-							<span className="md:col-span-2 text-sm text-muted-foreground/50">
-								{a.no}
-							</span>
-							<h3 className="md:col-span-5 text-xl font-medium">{a.judul}</h3>
-							<p className="md:col-span-5 text-muted-foreground">{a.isi}</p>
-						</div>
-					))}
-				</div>
-			</section>
-
-			{/* Statistik */}
-			<section className="mb-24">
-				<div className="grid max-w-5xl mx-auto bg-accent/50 divide-x divide-y grid-cols-2 gap-px rounded-2xl border lg:grid-cols-4">
-					{statistik.map((s) => (
-						<div key={s.label} className="p-8">
-							<p className="text-3xl font-semibold sm:text-4xl">{s.angka}</p>
-							<p className="mt-2 text-sm">{s.label}</p>
-						</div>
-					))}
-				</div>
-			</section>
-
-			{/* Kategori */}
-			<section className="max-w-5xl mx-auto mb-24 flex flex-col justify-center gap-5">
-				<h2 className="text-5xl">Untuk setiap fasilitas umum.</h2>
-				<p className="text-lg text-muted-foreground">
-					Pilih kategori yang paling sesuai, petugas akan meneruskannya ke
-					instansi yang tepat.
-				</p>
-				<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					{kategori.map((k) => (
+				<div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+					{kategori.map((item) => (
 						<Link
-							key={k.nama}
+							key={item.nama}
 							href="/pengaduan/baru"
-							className="rounded-2xl border p-6 bg-accent/50"
+							className="group flex flex-col justify-between rounded-xl border border-border bg-card p-6 shadow-xs transition-all hover:border-primary/50 hover:shadow-md"
 						>
-							<h3 className="text-lg">{k.nama}</h3>
-							<p className="mt-2 text-sm text-muted-foreground">{k.isi}</p>
-							<span className="mt-6 inline-flex items-center gap-1 text-sm">
-								Laporkan <span aria-hidden>→</span>
+							<div>
+								<Badge variant={item.variant}>{item.sla}</Badge>
+								<h3 className="mt-3.5 text-base font-bold text-foreground">
+									{item.nama}
+								</h3>
+								<p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+									{item.isi}
+								</p>
+							</div>
+							<span className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-primary transition-transform group-hover:translate-x-0.5">
+								Laporkan <span aria-hidden="true">→</span>
 							</span>
 						</Link>
 					))}
 				</div>
 			</section>
 
-			{/* FAQ */}
-			<section className="max-w-5xl mx-auto mb-24 flex flex-col justify-center gap-5">
-				<h3 className="text-5xl">Pertanyaan Umum</h3>
-				<Accordion>
-					{faq.map((f) => (
-						<AccordionItem key={f.q} value={f.q}>
-							<AccordionTrigger className="py-6 text-xl">
-								{f.q}
-							</AccordionTrigger>
-							<AccordionContent className="text-muted-foreground text-lg">
-								{f.a}
-							</AccordionContent>
-						</AccordionItem>
-					))}
-				</Accordion>
+			{/* Band 5: FAQ & Helpdesk Callout */}
+			<section
+				id="faq"
+				className="mx-auto w-full max-w-[1440px] px-4 py-16 sm:px-8 lg:px-20"
+			>
+				<div className="grid items-start gap-8 lg:grid-cols-[1.5fr_0.9fr]">
+					<div>
+						<p className="text-xs font-bold uppercase tracking-wider text-primary">
+							PUSAT BANTUAN WARGA
+						</p>
+						<h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+							Pertanyaan Umum (FAQ)
+						</h2>
+
+						<Accordion defaultValue={[faq[0].q]} className="mt-6 space-y-3">
+							{faq.map((item) => (
+								<AccordionItem
+									key={item.q}
+									value={item.q}
+									className="rounded-xl border border-border bg-card px-5 shadow-xs last:border-b"
+								>
+									<AccordionTrigger className="py-4 text-sm font-semibold text-foreground hover:no-underline">
+										{item.q}
+									</AccordionTrigger>
+									<AccordionContent className="pb-4 text-xs leading-relaxed text-muted-foreground">
+										{item.a}
+									</AccordionContent>
+								</AccordionItem>
+							))}
+						</Accordion>
+					</div>
+
+					<aside className="rounded-2xl bg-gov-navy p-7 text-white shadow-lg">
+						<span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-blue-200">
+							<ShieldCheck className="size-3.5" aria-hidden="true" />
+							LAYANAN BANTUAN RESMI
+						</span>
+						<h3 className="mt-4 text-xl font-bold leading-snug">
+							Masih Punya Pertanyaan atau Ingin Melapor Sekarang?
+						</h3>
+						<p className="mt-3 text-xs leading-relaxed text-slate-300">
+							Tim verifikator Diskominfo Kabupaten Bandung siap membantu Anda
+							pada jam kerja, atau kirim laporan daring 24 jam melalui portal
+							ini.
+						</p>
+
+						<div className="mt-6 flex flex-col gap-3">
+							<Link
+								href="/pengaduan/baru"
+								className={buttonVariants({
+									variant: 'inverse',
+									size: 'lg',
+									className: 'w-full justify-center'
+								})}
+							>
+								Buat Pengaduan Baru
+								<ArrowRight className="size-4" aria-hidden="true" />
+							</Link>
+							<a
+								href="tel:112"
+								className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-white/20 bg-white/10 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/20"
+							>
+								Hubungi Bandung Siaga 112
+							</a>
+						</div>
+
+						<p className="mt-6 border-t border-white/10 pt-4 text-center text-xs text-slate-300">
+							laporcepat@bandungkab.go.id · (022) 5891183
+						</p>
+					</aside>
+				</div>
+			</section>
+
+			{/* Band 6: Darurat 112 Banner + UU KIP & GPR */}
+			<section
+				id="informasi-publik"
+				className="mx-auto w-full max-w-[1440px] space-y-14 px-4 pb-16 sm:px-8 lg:px-20"
+			>
+				{/* Darurat 112 Banner */}
+				<div className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-card p-6 shadow-xs sm:flex-row sm:items-center">
+					<div className="flex items-start gap-4 sm:items-center">
+						<span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-gov-navy text-sm font-bold text-white">
+							112
+						</span>
+						<div>
+							<h3 className="text-base font-bold text-foreground">
+								Butuh Penanganan Darurat Segera? Hubungi Bandung Siaga 112
+							</h3>
+							<p className="mt-0.5 text-xs text-muted-foreground">
+								Untuk kebakaran, bencana alam, kecelakaan, atau kegawatdaruratan
+								medis di Kab. Bandung — aktif 24 jam, bebas pulsa.
+							</p>
+						</div>
+					</div>
+					<a
+						href="tel:112"
+						className={buttonVariants({
+							variant: 'navy',
+							size: 'lg',
+							className: 'w-full shrink-0 justify-center sm:w-auto'
+						})}
+					>
+						Hubungi 112 Sekarang
+					</a>
+				</div>
+
+
+				{/* UU No. 14/2008 KIP & Siaran Resmi GPR */}
+				{/* <div>
+					<div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+						<div>
+							<p className="text-xs font-bold uppercase tracking-wider text-primary">
+								TRANSPARANSI &amp; KETERBUKAAN INFORMASI · UU NO. 14/2008 KIP
+							</p>
+							<h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+								Informasi Publik &amp; Pembaruan Resmi Pemkab Bandung
+							</h2>
+						</div>
+						<Link
+							href="/pengaduan"
+							className={buttonVariants({ variant: 'outline', size: 'sm' })}
+						>
+							Portal PPID →
+						</Link>
+					</div>
+
+					<div className="mt-8 grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+						<div className="flex flex-col justify-between gap-4">
+							<div className="grid gap-4 sm:grid-cols-3">
+								{informasiKip.map((info) => (
+									<div
+										key={info.tag}
+										className="flex flex-col justify-between rounded-xl border border-border bg-card p-5 shadow-xs"
+									>
+										<div>
+											<Badge variant={info.variant}>{info.tag}</Badge>
+											<h3 className="mt-3 text-sm font-bold text-foreground">
+												{info.judul}
+											</h3>
+											<p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+												{info.isi}
+											</p>
+										</div>
+										<Link
+											href={info.href}
+											className="mt-4 inline-flex items-center text-xs font-semibold text-primary hover:underline"
+										>
+											{info.cta}
+										</Link>
+									</div>
+								))}
+							</div>
+
+							<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-5 py-3.5 text-xs text-muted-foreground">
+								<span className="inline-flex items-center gap-2">
+									<Building2
+										className="size-4 text-primary"
+										aria-hidden="true"
+									/>
+									Dasar Hukum: UU No. 14/2008 KIP · Perda Kab. Bandung · Standar
+									Pelayanan Minimal · Zona Integritas
+								</span>
+								<Link
+									href="/pengaduan"
+									className="font-semibold text-primary hover:underline"
+								>
+									Portal JDIH →
+								</Link>
+							</div>
+						</div>
+
+						<div className="overflow-hidden rounded-xl border border-border bg-card shadow-xs">
+							<div className="flex items-center justify-between bg-gov-navy px-5 py-3.5 text-xs text-white">
+								<span className="font-bold uppercase tracking-wider">
+									SIARAN RESMI &amp; GPR PEMKAB BANDUNG
+								</span>
+								<span className="text-[11px] font-medium text-slate-300">
+									KOMDIGI · HUMAS
+								</span>
+							</div>
+							<ul className="divide-y divide-border">
+								{siaranGpr.map((berita) => (
+									<li key={berita.judul} className="px-5 py-4">
+										<p className="text-[11px] font-semibold text-primary">
+											{berita.tanggal}
+										</p>
+										<p className="mt-1 text-xs font-semibold leading-relaxed text-foreground">
+											{berita.judul}
+										</p>
+									</li>
+								))}
+							</ul>
+						</div>
+					</div>
+				</div> */}
 			</section>
 		</div>
 	)
