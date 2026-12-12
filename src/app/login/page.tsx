@@ -15,7 +15,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
-import z from 'zod'
+
 import { GovBrandLockup } from '@/components/gov-emblem'
 import { Button } from '@/components/ui/button'
 import {
@@ -25,20 +25,9 @@ import {
 	FieldLabel
 } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
-
-const loginSchema = z.object({
-	email: z
-		.string()
-		.trim()
-		.min(1, 'Email atau NIK wajib diisi')
-		.refine(
-			(val) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val) || /^\d{16}$/.test(val),
-			'Masukkan alamat email yang valid atau NIK 16 digit'
-		),
-	password: z.string().min(6, 'Sandi harus memiliki minimal 6 karakter')
-})
-
-type TLoginSchema = z.infer<typeof loginSchema>
+import { toast } from '@/components/ui/toast'
+import { loginSchema, type TLogin } from '@/schemas/auth.schema'
+import { login } from '@/server/auth'
 
 const trustFeatures = [
 	{
@@ -63,7 +52,7 @@ export default function Login() {
 	const [showPassword, setShowPassword] = useState(false)
 	const [forgotInfo, setForgotInfo] = useState(false)
 
-	const { control, handleSubmit } = useForm<TLoginSchema>({
+	const { control, handleSubmit } = useForm<TLogin>({
 		resolver: zodResolver(loginSchema),
 		defaultValues: {
 			email: '',
@@ -71,35 +60,29 @@ export default function Login() {
 		}
 	})
 
-	const onSubmit = (data: TLoginSchema) => {
-		localStorage.setItem('laporcepat-logged', 'logged')
-
-		if (data.email === 'admin@laporcepat.com' && data.password === 'admin123') {
-			localStorage.setItem('laporcepat-role', 'admin')
-			window.dispatchEvent(new Event('laporcepat-auth'))
-			router.replace('/admin')
-			return
+	const onSubmit = async (data: TLogin) => {
+		const res = await login(data)
+		if (res.success) {
+			if (res.data.role === 'ADMIN') {
+				router.replace('/admin')
+			} else if (res.data.role === 'OPD') {
+				router.replace('/petugas')
+			} else {
+				router.replace('/profil')
+			}
+		} else {
+			toast.add({
+				title: 'Terjadi Kesalahan',
+				description: res.error,
+				type: 'error'
+			})
 		}
-
-		if (
-			data.email === 'petugas@laporcepat.com' &&
-			data.password === 'petugas123'
-		) {
-			localStorage.setItem('laporcepat-role', 'petugas')
-			window.dispatchEvent(new Event('laporcepat-auth'))
-			router.replace('/petugas')
-			return
-		}
-
-		localStorage.setItem('laporcepat-role', 'masyarakat')
-		window.dispatchEvent(new Event('laporcepat-auth'))
-		router.replace('/profil')
 	}
 
 	return (
 		<div className="grid min-h-dvh flex-1 lg:grid-cols-[0.95fr_1.05fr]">
 			{/* Left Institutional Panel */}
-			<aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0B2245] via-[#0F2C59] to-[#0B2245] p-10 text-white lg:flex xl:p-14">
+			<aside className="relative hidden flex-col justify-between overflow-hidden bg-linear-to-br from-[#0B2245] via-[#0F2C59] to-[#0B2245] p-10 text-white lg:flex xl:p-14">
 				<div
 					aria-hidden="true"
 					className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-blue-500/20 blur-3xl"
@@ -135,7 +118,7 @@ export default function Login() {
 							return (
 								<div
 									key={item.title}
-									className="flex items-start gap-3.5 rounded-xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur-sm"
+									className="flex items-start gap-3.5 rounded-xl border border-white/10 bg-white/6 p-4 backdrop-blur-sm"
 								>
 									<div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white">
 										<Icon className="size-4" aria-hidden="true" />
@@ -278,7 +261,10 @@ export default function Login() {
 					</form>
 
 					<div className="mt-5 flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50/70 p-3.5 text-xs text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-200">
-						<Info className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+						<Info
+							className="mt-0.5 size-4 shrink-0 text-primary"
+							aria-hidden="true"
+						/>
 						<p>
 							Petugas Verifikator &amp; Admin OPD masuk menggunakan akun resmi
 							instansi Kabupaten Bandung.

@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Controller, useForm } from 'react-hook-form'
-import z from 'zod'
+
 import { GovBrandLockup } from '@/components/gov-emblem'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -24,37 +24,13 @@ import {
 	SelectTrigger,
 	SelectValue
 } from '@/components/ui/select'
+import { toast } from '@/components/ui/toast'
 import { kecamatan } from '@/const/kecamatan'
-
-const registerSchema = z
-	.object({
-		nama: z.string().trim().min(3, 'Nama lengkap minimal 3 karakter'),
-		nik: z
-			.string()
-			.trim()
-			.regex(/^\d{16}$/, 'NIK harus terdiri dari 16 digit angka'),
-		ponsel: z
-			.string()
-			.trim()
-			.min(10, 'Nomor ponsel aktif minimal 10 digit')
-			.max(15, 'Nomor ponsel maksimal 15 digit'),
-		email: z.email('Alamat email aktif tidak valid'),
-		kecamatan: z.string().min(1, 'Pilih kecamatan domisili'),
-		password: z.string().min(6, 'Kata sandi minimal 6 karakter'),
-		confirmPassword: z.string().min(6, 'Ulangi kata sandi minimal 6 karakter'),
-		agreeTerms: z
-			.boolean()
-			.refine(
-				(val) => val === true,
-				'Anda wajib menyetujui Syarat Layanan & Kebijakan Privasi'
-			)
-	})
-	.refine((data) => data.password === data.confirmPassword, {
-		message: 'Konfirmasi kata sandi tidak cocok',
-		path: ['confirmPassword']
-	})
-
-type TRegisterSchema = z.infer<typeof registerSchema>
+import {
+	registerReporterSchema,
+	type TRegisterReporter
+} from '@/schemas/auth.schema'
+import { registerReporter } from '@/server/auth'
 
 const registerSteps = [
 	{
@@ -74,31 +50,37 @@ const registerSteps = [
 export default function Register() {
 	const router = useRouter()
 
-	const { control, handleSubmit } = useForm<TRegisterSchema>({
-		resolver: zodResolver(registerSchema),
+	const { control, handleSubmit } = useForm<TRegisterReporter>({
+		resolver: zodResolver(registerReporterSchema),
 		defaultValues: {
-			nama: '',
+			name: '',
 			nik: '',
-			ponsel: '',
+			phoneNumber: '',
 			email: '',
-			kecamatan: '',
+			districtId: '',
 			password: '',
 			confirmPassword: '',
-			agreeTerms: true
+			agreeTerms: false
 		}
 	})
 
-	const onSubmit = () => {
-		localStorage.setItem('laporcepat-logged', 'logged')
-		localStorage.setItem('laporcepat-role', 'masyarakat')
-		window.dispatchEvent(new Event('laporcepat-auth'))
-		router.replace('/profil')
+	const onSubmit = async (data: TRegisterReporter) => {
+		const res = await registerReporter(data)
+		if (res.success) {
+			router.replace('/profile')
+		} else {
+			toast.add({
+				title: 'Terjadi Kesalahan',
+				description: res.error,
+				type: 'error'
+			})
+		}
 	}
 
 	return (
 		<div className="grid min-h-dvh flex-1 lg:grid-cols-[0.88fr_1.12fr]">
 			{/* Left Institutional Panel */}
-			<aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0B2245] via-[#0F2C59] to-[#0B2245] p-10 text-white lg:flex xl:p-14">
+			<aside className="relative hidden flex-col justify-between overflow-hidden bg-linear-to-br from-[#0B2245] via-[#0F2C59] to-[#0B2245] p-10 text-white lg:flex xl:p-14">
 				<div
 					aria-hidden="true"
 					className="pointer-events-none absolute -bottom-24 -right-24 h-80 w-80 rounded-full bg-blue-500/20 blur-3xl"
@@ -126,7 +108,7 @@ export default function Register() {
 						))}
 					</ol>
 
-					<div className="mt-8 rounded-xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur-sm">
+					<div className="mt-8 rounded-xl border border-white/10 bg-white/6 p-4 backdrop-blur-sm">
 						<div className="flex items-center gap-2 text-xs font-bold text-blue-200">
 							<ShieldCheck className="size-4" aria-hidden="true" />
 							<span>Keamanan Data UU PDP &amp; UU KIP</span>
@@ -172,7 +154,7 @@ export default function Register() {
 						<FieldGroup>
 							<Controller
 								control={control}
-								name="nama"
+								name="name"
 								render={({ field, fieldState }) => (
 									<Field data-invalid={fieldState.invalid}>
 										<FieldLabel htmlFor="nama">
@@ -223,7 +205,7 @@ export default function Register() {
 
 								<Controller
 									control={control}
-									name="ponsel"
+									name="phoneNumber"
 									render={({ field, fieldState }) => (
 										<Field data-invalid={fieldState.invalid}>
 											<FieldLabel htmlFor="ponsel">
@@ -275,7 +257,7 @@ export default function Register() {
 
 								<Controller
 									control={control}
-									name="kecamatan"
+									name="districtId"
 									render={({ field, fieldState }) => (
 										<Field data-invalid={fieldState.invalid}>
 											<FieldLabel htmlFor="kecamatan">
@@ -295,7 +277,7 @@ export default function Register() {
 												<SelectContent>
 													<SelectGroup>
 														{kecamatan.map((item) => (
-															<SelectItem key={item.value} value={item.label}>
+															<SelectItem key={item.value} value={item.value}>
 																{item.label}
 															</SelectItem>
 														))}
@@ -378,9 +360,7 @@ export default function Register() {
 											<Checkbox
 												id="agreeTerms"
 												checked={field.value}
-												onCheckedChange={(checked) =>
-													field.onChange(Boolean(checked))
-												}
+												onCheckedChange={(checked) => field.onChange(checked)}
 												className="mt-0.5"
 											/>
 											<span>

@@ -1,41 +1,30 @@
 'use server'
 
 import { headers } from 'next/headers'
-import { z } from 'zod'
+import type { Role } from '@/generated/prisma/enums'
+
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/prisma'
 
-const registerReporterSchema = z.object({
-	name: z.string().trim().min(2, 'Nama minimal 2 karakter'),
-	email: z.email('Format email tidak valid').trim(),
-	password: z.string().min(8, 'Password minimal 8 karakter'),
-	nik: z
-		.string()
-		.trim()
-		.length(16, 'NIK harus 16 digit')
-		.regex(/^\d+$/, 'NIK hanya boleh berisi angka'),
-	phoneNumber: z
-		.string()
-		.trim()
-		.regex(/^(\+62|62|0)8[1-9][0-9]{6,11}$/, 'Format nomor ponsel tidak valid'),
-	districtId: z.string().trim().min(1, 'Kecamatan wajib dipilih')
-})
+import {
+	loginSchema,
+	registerReporterSchema,
+	registerStaffSchema,
+	type TLogin,
+	type TRegisterReporter,
+	type TRegisterStaff
+} from '@/schemas/auth.schema'
 
-const registerStaffSchema = z.object({
-	name: z.string().trim().min(2, 'Nama minimal 2 karakter'),
-	email: z.email('Format email tidak valid').trim(),
-	password: z.string().min(8, 'Password minimal 8 karakter'),
-	role: z.enum(['ADMIN', 'OPD'])
-})
-
-const loginSchema = z.object({
-	email: z.string().trim().email('Format email tidak valid'),
-	password: z.string().min(1, 'Password wajib diisi')
-})
+type AuthOutput =
+	| {
+			success: true
+			data: { id: string; name: string; email: string; role: Role }
+	  }
+	| { success: false; error: string }
 
 export async function registerReporter(
-	input: z.infer<typeof registerReporterSchema>
-) {
+	input: TRegisterReporter
+): Promise<AuthOutput> {
 	const parsed = registerReporterSchema.safeParse(input)
 	if (!parsed.success) {
 		return {
@@ -113,9 +102,7 @@ export async function registerReporter(
 	}
 }
 
-export async function registerAdminOrOpd(
-	input: z.infer<typeof registerStaffSchema>
-) {
+export async function registerStaff(input: TRegisterStaff) {
 	const session = await auth.api.getSession({
 		headers: await headers()
 	})
@@ -187,7 +174,7 @@ export async function registerAdminOrOpd(
 	}
 }
 
-export async function login(input: z.infer<typeof loginSchema>) {
+export async function login(input: TLogin): Promise<AuthOutput> {
 	const parsed = loginSchema.safeParse(input)
 	if (!parsed.success) {
 		return {

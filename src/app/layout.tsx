@@ -5,6 +5,7 @@ import './globals.css'
 import Footer from '@/components/footer'
 import Header from '@/components/header'
 import { ThemeProvider } from '@/components/theme-provider'
+import { Toaster } from '@/components/ui/toast'
 
 const inter = Inter({
 	variable: '--font-inter',
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
 					<Header />
 					<main className="flex-1 flex flex-col">{children}</main>
 					<Footer />
+					<Toaster limit={5} />
 				</ThemeProvider>
 			</body>
 		</html>
