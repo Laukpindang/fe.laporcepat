@@ -1,15 +1,17 @@
 'use client'
 
-import Link from 'next/link'
-import { type HTMLInputTypeAttribute, useState } from 'react'
-import { Button, buttonVariants } from '@/components/ui/button'
-
 import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardHeader
-} from '@/components/ui/card'
+	ArrowLeft,
+	ArrowRight,
+	CheckCircle2,
+	Info,
+	LogOut,
+	ShieldCheck
+} from 'lucide-react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { type FormEvent, Suspense, useEffect, useState } from 'react'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
@@ -23,120 +25,444 @@ import {
 } from '@/components/ui/select'
 import { type Account, dummyAccounts } from '@/const/accounts'
 import { kecamatan } from '@/const/kecamatan'
+import { DUMMY_PENGADUAN } from '@/const/pengaduan'
 
-const accountAtt = ['Nama Lengkap', 'NIK', 'Email', 'Nomor Ponsel', 'Kecamatan']
+function getInitials(name: string) {
+	return name
+		.split(' ')
+		.filter(Boolean)
+		.slice(0, 2)
+		.map((part) => part[0].toUpperCase())
+		.join('')
+}
 
-export default function ProfilePage() {
-	// TODO: hapus underscore (_) jika sudah terhubung ke backend
-	const [accountDetail, _setAccountDetail] = useState<Account>(dummyAccounts[0])
+function ProfileContent() {
+	const router = useRouter()
+	const searchParams = useSearchParams()
+	const modeParam = searchParams.get('mode') === 'edit'
+
+	// TODO: hapus underscore atau ganti ke fetch backend jika sudah tersedia
+	const [accountDetail, setAccountDetail] = useState<Account>(dummyAccounts[0])
+	const [isEditing, setIsEditing] = useState(modeParam)
+
+	const [namaLengkap, setNamaLengkap] = useState(dummyAccounts[0].namaLengkap)
+	const [nomorPonsel, setNomorPonsel] = useState(dummyAccounts[0].nomorPonsel)
+	const [domisili, setDomisili] = useState(dummyAccounts[0].kecamatan)
+	const [sandiBaru, setSandiBaru] = useState('')
+	const [konfirmasiSandi, setKonfirmasiSandi] = useState('')
 	const [isPassShowed, setIsPassShowed] = useState(false)
+	const [formError, setFormError] = useState('')
+	const [saveNotice, setSaveNotice] = useState('')
 
-	const [isEditing, setIsEditing] = useState(false)
+	const [defaultAnonim, setDefaultAnonim] = useState(true)
+	const [notifEmailWa, setNotifEmailWa] = useState(true)
 
-	const passwordVisibility: HTMLInputTypeAttribute = isPassShowed
-		? 'text'
-		: 'password'
+	useEffect(() => {
+		setIsEditing(modeParam)
+	}, [modeParam])
 
-	const changeVisibility = (isChecked: boolean) => {
-		setIsPassShowed(isChecked)
+	const totalLaporan = DUMMY_PENGADUAN.length
+	const selesaiSla = DUMMY_PENGADUAN.filter(
+		(item) => item.status === 'Selesai'
+	).length
+
+	const setMode = (edit: boolean) => {
+		setFormError('')
+		if (edit) {
+			setNamaLengkap(accountDetail.namaLengkap)
+			setNomorPonsel(accountDetail.nomorPonsel)
+			setDomisili(accountDetail.kecamatan)
+			setSandiBaru('')
+			setKonfirmasiSandi('')
+			setSaveNotice('')
+		}
+		setIsEditing(edit)
+		router.replace(edit ? '/profil?mode=edit' : '/profil')
+	}
+
+	const handleLogout = () => {
+		localStorage.removeItem('laporcepat-logged')
+		localStorage.removeItem('laporcepat-role')
+		window.dispatchEvent(new Event('laporcepat-auth'))
+		router.push('/login')
+	}
+
+	const handleSave = (e: FormEvent<HTMLFormElement>) => {
+		e.preventDefault()
+		setFormError('')
+
+		if (namaLengkap.trim().length < 3) {
+			setFormError('Nama lengkap harus terdiri dari minimal 3 karakter.')
+			return
+		}
+		if (nomorPonsel.trim().length < 10) {
+			setFormError('Nomor ponsel aktif minimal 10 digit.')
+			return
+		}
+		if (sandiBaru || konfirmasiSandi) {
+			if (sandiBaru.length < 6) {
+				setFormError('Kata sandi baru minimal 6 karakter.')
+				return
+			}
+			if (sandiBaru !== konfirmasiSandi) {
+				setFormError('Konfirmasi kata sandi tidak cocok.')
+				return
+			}
+		}
+
+		setAccountDetail((prev) => ({
+			...prev,
+			namaLengkap: namaLengkap.trim(),
+			nomorPonsel: nomorPonsel.trim(),
+			kecamatan: domisili
+		}))
+		setSandiBaru('')
+		setKonfirmasiSandi('')
+		setSaveNotice('Perubahan data akun berhasil disimpan.')
+		setIsEditing(false)
+		router.replace('/profil')
 	}
 
 	return (
-		<div className="relative min-h-screen overflow-hidden px-6 pb-24 pt-28 antialiased">
-			<div className="flex justify-center items-start">
-				<Card className="w-240 h-full gap-5 px-2">
-					<CardHeader className="flex flex-col pt-4">
-						<p className="font-bold text-2xl">Tatang Sutarman</p>
-						<p className="text-lg">tsut@gmail.com</p>
-					</CardHeader>
-					{!isEditing && (
-						<CardContent>
-							<Card className="p-5">
-								<p className="text-lg font-semibold">Detail Akun</p>
-								<div>
-									{Object.values(accountDetail).map((att, index) => (
-										<div key={att} className="grid grid-cols-[200px_1fr]">
-											<p>{accountAtt[index]}</p>
-											<p>
-												<span>: </span>
-												{att}
-											</p>
-										</div>
-									))}
-								</div>
-							</Card>
-							<div className="flex justify-end mt-10 gap-4">
+		<div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-8 lg:px-20">
+			{/* Breadcrumb & Header */}
+			<nav
+				aria-label="Breadcrumb"
+				className="flex items-center gap-2 text-xs text-muted-foreground"
+			>
+				<Link href="/" className="hover:text-foreground">
+					Beranda
+				</Link>
+				<span aria-hidden="true">/</span>
+				{isEditing ? (
+					<>
+						<button
+							type="button"
+							onClick={() => setMode(false)}
+							className="hover:text-foreground"
+						>
+							Profil Warga
+						</button>
+						<span aria-hidden="true">/</span>
+						<span className="font-medium text-foreground">Ubah Data Diri</span>
+					</>
+				) : (
+					<span className="font-medium text-foreground">Profil Warga</span>
+				)}
+			</nav>
+
+			<div className="mt-3">
+				<h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+					{isEditing
+						? 'Ubah Data Diri & Keamanan Akun'
+						: 'Profil & Data Akun Warga'}
+				</h1>
+				<p className="mt-1.5 text-sm text-muted-foreground">
+					{isEditing
+						? 'Perbarui informasi kontak, kecamatan domisili, atau kata sandi akun Anda.'
+						: 'Kelola informasi kontak dan preferensi privasi pelaporan Anda.'}
+				</p>
+			</div>
+
+			{/* 2-Column Layout */}
+			<div className="mt-8 grid items-start gap-6 lg:grid-cols-[320px_1fr]">
+				{/* Left Identity Card */}
+				<aside className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+					<div className="flex items-center gap-3.5">
+						<span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+							{getInitials(accountDetail.namaLengkap)}
+						</span>
+						<div className="min-w-0">
+							<p className="truncate text-base font-bold text-foreground">
+								{accountDetail.namaLengkap}
+							</p>
+							<p className="truncate text-xs text-muted-foreground">
+								{accountDetail.email}
+							</p>
+						</div>
+					</div>
+
+					<div className="mt-4 inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+						<ShieldCheck className="size-3.5 shrink-0" aria-hidden="true" />
+						<span>Warga Terverifikasi NIK · Kec. {accountDetail.kecamatan}</span>
+					</div>
+
+					<div className="mt-5 grid grid-cols-2 gap-3">
+						<div className="rounded-xl border border-border bg-muted/40 p-3.5">
+							<p className="text-xl font-bold text-foreground">
+								{totalLaporan}
+							</p>
+							<p className="mt-0.5 text-[11px] text-muted-foreground">
+								Total Laporan
+							</p>
+						</div>
+						<div className="rounded-xl border border-border bg-muted/40 p-3.5">
+							<p className="text-xl font-bold text-gov-emerald">
+								{selesaiSla}
+							</p>
+							<p className="mt-0.5 text-[11px] text-muted-foreground">
+								Selesai SLA
+							</p>
+						</div>
+					</div>
+
+					<div className="mt-5 flex flex-col gap-2.5">
+						{isEditing ? (
+							<Button
+								type="button"
+								variant="outline"
+								className="w-full"
+								onClick={() => setMode(false)}
+							>
+								<ArrowLeft className="size-4" aria-hidden="true" />
+								Kembali ke Ringkasan Profil
+							</Button>
+						) : (
+							<>
 								<Link
-									href="/login"
-									className={`${buttonVariants({ variant: 'destructive', size: 'lg' })} w-20 h-12`}
+									href="/pengaduan/baru"
+									className={buttonVariants({
+										className: 'w-full justify-center'
+									})}
 								>
-									Keluar
+									Buat Pengaduan Baru
+									<ArrowRight className="size-4" aria-hidden="true" />
 								</Link>
+								<Link
+									href="/pengaduan"
+									className={buttonVariants({
+										variant: 'outline',
+										className: 'w-full justify-center'
+									})}
+								>
+									Lihat Pengaduan Saya
+								</Link>
+							</>
+						)}
+					</div>
+				</aside>
+
+				{/* Right Column */}
+				{!isEditing ? (
+					<div className="space-y-6">
+						{saveNotice && (
+							<output className="flex w-full items-center gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-800 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+								<CheckCircle2 className="size-4 shrink-0" aria-hidden="true" />
+								<span>{saveNotice}</span>
+							</output>
+						)}
+
+						{/* Detail Data Kependudukan & Kontak */}
+						<section className="rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-7">
+							<div className="flex flex-wrap items-center justify-between gap-3 border-b border-border pb-4">
+								<h2 className="text-base font-bold text-foreground">
+									Detail Data Kependudukan &amp; Kontak
+								</h2>
 								<Button
-									onClick={() => setIsEditing(true)}
-									className="w-24 h-12"
+									type="button"
+									size="sm"
+									onClick={() => setMode(true)}
 								>
 									Ubah Data
 								</Button>
 							</div>
-						</CardContent>
-					)}
-					{isEditing && (
-						<CardContent className="flex flex-col gap-4">
-							<Card className="p-5">
-								<p className="text-lg ">Ubah Data Diri</p>
-								<CardDescription>
-									Perbarui informasi kontak Anda. NIK dan email tidak dapat
-									diubah.
-								</CardDescription>
-								<form>
-									<FieldGroup>
-										<Field>
-											<FieldLabel htmlFor="nama">Nama lengkap</FieldLabel>
-											<Input
-												id="nama"
-												placeholder="Ubah nama"
-												defaultValue={accountDetail.namaLengkap}
-												required
-											/>
-										</Field>
-										<div className="flex justify-between gap-3">
+
+							<dl className="mt-5 grid gap-5 sm:grid-cols-2">
+								<div>
+									<dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+										NAMA LENGKAP
+									</dt>
+									<dd className="mt-1 text-sm font-semibold text-foreground">
+										{accountDetail.namaLengkap}
+									</dd>
+								</div>
+								<div>
+									<dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+										NOMOR INDUK KEPENDUDUKAN (NIK)
+									</dt>
+									<dd className="mt-1 font-mono text-sm font-semibold text-foreground">
+										{accountDetail.nik} (Terverifikasi)
+									</dd>
+								</div>
+								<div>
+									<dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+										EMAIL TERDAFTAR
+									</dt>
+									<dd className="mt-1 text-sm font-semibold text-foreground">
+										{accountDetail.email}
+									</dd>
+								</div>
+								<div>
+									<dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+										NOMOR PONSEL AKTIF
+									</dt>
+									<dd className="mt-1 text-sm font-semibold text-foreground">
+										{accountDetail.nomorPonsel}
+									</dd>
+								</div>
+								<div>
+									<dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+										KECAMATAN DOMISILI
+									</dt>
+									<dd className="mt-1 text-sm font-semibold text-foreground">
+										{accountDetail.kecamatan}, Kabupaten Bandung
+									</dd>
+								</div>
+								<div>
+									<dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+										PERAN AKUN
+									</dt>
+									<dd className="mt-1 text-sm font-semibold text-foreground">
+										Masyarakat / Pelapor Resmi
+									</dd>
+								</div>
+							</dl>
+						</section>
+
+						{/* Preferensi Privasi & Notifikasi */}
+						<section className="rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-7">
+							<h2 className="text-base font-bold text-foreground">
+								Preferensi Privasi &amp; Notifikasi
+							</h2>
+
+							<div className="mt-5 space-y-4">
+								<div className="flex items-center justify-between gap-4">
+									<span className="text-xs font-medium text-foreground sm:text-sm">
+										Gunakan Mode Anonim secara default saat membuat pengaduan
+										baru
+									</span>
+									<button
+										type="button"
+										role="switch"
+										aria-checked={defaultAnonim}
+										aria-label="Gunakan Mode Anonim secara default"
+										onClick={() => setDefaultAnonim((prev) => !prev)}
+										className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+											defaultAnonim ? 'bg-primary' : 'bg-muted-foreground/30'
+										}`}
+									>
+										<span
+											className={`inline-block size-4 rounded-full bg-white shadow-xs transition-transform ${
+												defaultAnonim ? 'translate-x-6' : 'translate-x-1'
+											}`}
+										/>
+									</button>
+								</div>
+
+								<div className="flex items-center justify-between gap-4">
+									<span className="text-xs font-medium text-foreground sm:text-sm">
+										Terima notifikasi perubahan status &amp; tanggapan OPD via
+										Email &amp; WhatsApp
+									</span>
+									<button
+										type="button"
+										role="switch"
+										aria-checked={notifEmailWa}
+										aria-label="Terima notifikasi perubahan status"
+										onClick={() => setNotifEmailWa((prev) => !prev)}
+										className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+											notifEmailWa ? 'bg-primary' : 'bg-muted-foreground/30'
+										}`}
+									>
+										<span
+											className={`inline-block size-4 rounded-full bg-white shadow-xs transition-transform ${
+												notifEmailWa ? 'translate-x-6' : 'translate-x-1'
+											}`}
+										/>
+									</button>
+								</div>
+							</div>
+
+							<div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+								<p className="text-xs text-muted-foreground">
+									Sesi aktif · Terakhir masuk: 11 Des 2026, 20:42 WIB
+								</p>
+								<Button
+									type="button"
+									variant="destructive"
+									size="sm"
+									onClick={handleLogout}
+								>
+									<LogOut className="size-3.5" aria-hidden="true" />
+									Keluar dari Akun
+								</Button>
+							</div>
+						</section>
+					</div>
+				) : (
+					<div className="space-y-5">
+						<div className="flex items-start gap-2.5 rounded-xl border border-blue-200 bg-blue-50/70 px-4 py-3 text-xs text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/40 dark:text-blue-200">
+							<Info
+								className="mt-0.5 size-4 shrink-0 text-primary"
+								aria-hidden="true"
+							/>
+							<p>
+								Info Kependudukan: NIK dan Email terikat pada verifikasi akun
+								warga sehingga tidak dapat diubah mandiri.
+							</p>
+						</div>
+
+						<section className="rounded-2xl border border-border bg-card p-6 shadow-xs sm:p-7">
+							<form onSubmit={handleSave} className="space-y-6" noValidate>
+								<div>
+									<h2 className="text-base font-bold text-foreground">
+										Ubah Data Diri &amp; Kontak
+									</h2>
+									<FieldGroup className="mt-4">
+										<div className="grid gap-4 sm:grid-cols-2">
 											<Field>
-												<FieldLabel htmlFor="nik">NIK</FieldLabel>
+												<FieldLabel htmlFor="nama">Nama Lengkap *</FieldLabel>
 												<Input
-													id="nik"
-													placeholder={accountDetail.nik}
-													disabled
+													id="nama"
+													value={namaLengkap}
+													onChange={(e) => setNamaLengkap(e.target.value)}
+													className="h-10 bg-background"
+													required
 												/>
 											</Field>
 											<Field>
-												<FieldLabel htmlFor="ponsel">Nomor ponsel</FieldLabel>
+												<FieldLabel htmlFor="ponsel">Nomor Ponsel *</FieldLabel>
 												<Input
 													id="ponsel"
-													defaultValue={accountDetail.nomorPonsel}
+													type="tel"
+													value={nomorPonsel}
+													onChange={(e) => setNomorPonsel(e.target.value)}
+													className="h-10 bg-background"
+													required
 												/>
 											</Field>
 										</div>
-										<div className="flex justify-between gap-3">
+
+										<div className="grid gap-4 sm:grid-cols-2">
 											<Field>
-												<FieldLabel htmlFor="email">Email</FieldLabel>
+												<FieldLabel htmlFor="nik">NIK (Terkunci)</FieldLabel>
 												<Input
-													id="email"
-													type="email"
-													placeholder={accountDetail.email}
+													id="nik"
+													value={accountDetail.nik}
 													disabled
+													className="h-10 font-mono"
 												/>
 											</Field>
 											<Field>
-												<FieldLabel htmlFor="kecamatan">Kecamatan</FieldLabel>
-												<Select items={kecamatan}>
-													<SelectTrigger>
-														<SelectValue>{accountDetail.kecamatan}</SelectValue>
+												<FieldLabel htmlFor="kecamatan">
+													Kecamatan Domisili *
+												</FieldLabel>
+												<Select
+													value={domisili}
+													onValueChange={(val) => {
+														if (val) setDomisili(val)
+													}}
+												>
+													<SelectTrigger
+														id="kecamatan"
+														className="h-10 w-full bg-background"
+													>
+														<SelectValue placeholder="Pilih kecamatan" />
 													</SelectTrigger>
-													<SelectContent className="absolute">
+													<SelectContent>
 														<SelectGroup>
 															{kecamatan.map((item) => (
-																<SelectItem key={item.value} value={item.value}>
+																<SelectItem key={item.value} value={item.label}>
 																	{item.label}
 																</SelectItem>
 															))}
@@ -145,95 +471,103 @@ export default function ProfilePage() {
 												</Select>
 											</Field>
 										</div>
-										<div className="flex justify-end gap-4">
-											<Button
-												variant={`destructive`}
-												type="reset"
-												className="w-24 h-10"
-											>
-												Reset
-											</Button>
 
-											<Button type="submit" className="w-24 h-10">
-												Ubah Data
-											</Button>
-										</div>
+										<Field>
+											<FieldLabel htmlFor="email">Email (Terkunci)</FieldLabel>
+											<Input
+												id="email"
+												type="email"
+												value={accountDetail.email}
+												disabled
+												className="h-10"
+											/>
+										</Field>
 									</FieldGroup>
-								</form>
-							</Card>
-							<Card className="p-5">
-								<p className="text-lg ">Ubah Kata Sandi</p>
-								<CardDescription>
-									Gunakan kata sandi yang kuat dan tidak dipakai di layanan
-									lain.
-								</CardDescription>
-								<CardContent className="flex flex-col gap-4">
-									<form action="">
-										<FieldGroup>
-											<Field>
-												<FieldLabel htmlFor="password">Sandi Baru</FieldLabel>
-												<Input
-													id="password"
-													type={passwordVisibility}
-													required
-												/>
-											</Field>
-											<div className="flex justify-between gap-3">
-												<Field>
-													<FieldLabel htmlFor="password">Sandi Baru</FieldLabel>
-													<Input
-														id="password"
-														type={passwordVisibility}
-														required
-													/>
-												</Field>
-												<Field>
-													<FieldLabel htmlFor="password">
-														Ulangi kata sandi
-													</FieldLabel>
-													<Input
-														id="password"
-														type={passwordVisibility}
-														required
-													/>
-												</Field>
-											</div>
-										</FieldGroup>
-										<div className="flex justify-between items-center my-5">
-											<span className="flex gap-2">
-												<Checkbox
-													className="size-5"
-													onCheckedChange={(e) => changeVisibility(e)}
-												/>
-												<p>Tamplikan Sandi</p>
-											</span>
-											<div className="flex gap-2">
-												<Button
-													variant={`destructive`}
-													type="reset"
-													className="w-24 h-10"
-												>
-													Reset
-												</Button>
+								</div>
 
-												<Button type="submit" className="w-24 h-10">
-													Ubah Data
-												</Button>
-											</div>
-										</div>
-									</form>
-								</CardContent>
-							</Card>
-							<Button
-								onClick={() => setIsEditing(false)}
-								variant={`destructive`}
-							>
-								Kembali
-							</Button>
-						</CardContent>
-					)}
-				</Card>
+								<div className="border-t border-border pt-6">
+									<h3 className="text-sm font-bold text-foreground">
+										Ubah Kata Sandi (Opsional)
+									</h3>
+									<div className="mt-4 grid gap-4 sm:grid-cols-2">
+										<Field>
+											<FieldLabel htmlFor="sandiBaru">
+												Kata Sandi Baru
+											</FieldLabel>
+											<Input
+												id="sandiBaru"
+												type={isPassShowed ? 'text' : 'password'}
+												value={sandiBaru}
+												onChange={(e) => setSandiBaru(e.target.value)}
+												placeholder="Minimal 6 karakter"
+												className="h-10 bg-background"
+											/>
+										</Field>
+										<Field>
+											<FieldLabel htmlFor="konfirmasiSandi">
+												Konfirmasi Kata Sandi Baru
+											</FieldLabel>
+											<Input
+												id="konfirmasiSandi"
+												type={isPassShowed ? 'text' : 'password'}
+												value={konfirmasiSandi}
+												onChange={(e) => setKonfirmasiSandi(e.target.value)}
+												placeholder="Ulangi kata sandi baru"
+												className="h-10 bg-background"
+											/>
+										</Field>
+									</div>
+
+									<label
+										htmlFor="show-password"
+										className="mt-4 inline-flex cursor-pointer items-center gap-2 text-xs text-muted-foreground"
+									>
+										<Checkbox
+											id="show-password"
+											checked={isPassShowed}
+											onCheckedChange={(checked) =>
+												setIsPassShowed(Boolean(checked))
+											}
+										/>
+										<span>Tampilkan kata sandi</span>
+									</label>
+								</div>
+
+								{formError && (
+									<p
+										role="alert"
+										className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-2.5 text-xs font-medium text-destructive"
+									>
+										{formError}
+									</p>
+								)}
+
+								<div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
+									<Button
+										type="button"
+										variant="outline"
+										onClick={() => setMode(false)}
+									>
+										Batal
+									</Button>
+									<Button type="submit">
+										Simpan Perubahan
+										<ArrowRight className="size-4" aria-hidden="true" />
+									</Button>
+								</div>
+							</form>
+						</section>
+					</div>
+				)}
 			</div>
 		</div>
+	)
+}
+
+export default function ProfilePage() {
+	return (
+		<Suspense fallback={null}>
+			<ProfileContent />
+		</Suspense>
 	)
 }

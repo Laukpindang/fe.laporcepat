@@ -1,12 +1,10 @@
 'use client'
 
+import { Printer } from 'lucide-react'
+import { useState } from 'react'
 import { Bar, BarChart, CartesianGrid, XAxis } from 'recharts'
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardTitle
-} from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 import {
 	type ChartConfig,
 	ChartContainer,
@@ -15,18 +13,23 @@ import {
 	ChartTooltip,
 	ChartTooltipContent
 } from '@/components/ui/chart'
-import { Progress, ProgressLabel } from '@/components/ui/progress'
-import { Table, TableBody, TableCell, TableRow } from '@/components/ui/table'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Progress } from '@/components/ui/progress'
+import {
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue
+} from '@/components/ui/select'
 import {
 	Tooltip,
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger
 } from '@/components/ui/tooltip'
-
 import { upCaseFirstLetter } from '@/lib/utils'
 import {
+	type ActivityType,
 	aktivitasTerbaru,
 	type CategoryStat,
 	type DashboardSummaryItem,
@@ -39,100 +42,303 @@ import {
 	trenSetahun
 } from './adminDummy'
 
-const deltaTextStyle = (delta: number | null) => {
-	return delta
-		? delta < 0
-			? 'text-destructive'
-			: 'text-success'
-		: 'text-warning'
+const chartConfig = {
+	masuk: {
+		label: 'Masuk',
+		color: 'var(--chart-1)'
+	},
+	selesai: {
+		label: 'Selesai',
+		color: 'var(--chart-2)'
+	}
+} satisfies ChartConfig
+
+function kpiBadgeMeta(s: DashboardSummaryItem) {
+	if (s.delta == null) {
+		return {
+			text: s.note ?? '-',
+			variant: 'amber' as const
+		}
+	}
+	const sign = s.delta > 0 ? '+' : ''
+	const suffix =
+		s.deltaUnit === '%'
+			? `% ${s.note ?? ''}`
+			: s.deltaUnit
+				? ` ${s.deltaUnit} baru`
+				: ''
+	return {
+		text: `${sign}${s.delta}${suffix}`.trim(),
+		variant: s.id === 'pengguna' ? ('info' as const) : ('success' as const)
+	}
 }
 
-const formatDeltaText = (s: DashboardSummaryItem) => {
-	if (s.delta == null) return s.note ?? '-'
-	const sign = s.delta > 0 ? '+' : '' // minus sudah ikut dari angkanya
-	const unit = s.deltaUnit === '%' ? '%' : s.deltaUnit ? ` ${s.deltaUnit}` : ''
-	return `${sign}${s.delta}${unit} dari bulan lalu`
+function kpiSubtext(s: DashboardSummaryItem) {
+	switch (s.id) {
+		case 'total':
+			return 'Total pengaduan masuk sepanjang waktu'
+		case 'aktif':
+			return 'Dalam proses verifikasi & disposisi OPD'
+		case 'selesaiBulanIni':
+			return 'Pengaduan tuntas pada Oktober 2026'
+		case 'pengguna':
+			return 'Akun warga, petugas & admin aktif'
+	}
+}
+
+const activityDotColor: Record<ActivityType, string> = {
+	verifikasi: 'bg-primary',
+	pengaduanBaru: 'bg-gov-amber',
+	selesai: 'bg-gov-emerald',
+	penggunaBaru: 'bg-gov-indigo',
+	melewatiSla: 'bg-gov-red'
 }
 
 export default function AdminDashboard() {
-	return (
-		<div className="my-5 flex flex-col gap-3">
-			<p className="font-semibold text-3xl">Dashboard Admin</p>
-			<p className="text-muted-foreground">
-				Ringkasan laporan dan statistik layanan pengaduan Kabupaten Bandung.
-			</p>
+	const [periode, setPeriode] = useState<'semester' | 'setahun'>('semester')
 
-			<Card className="mt-8 mb-4 w-full grid grid-cols-4 py-0 border border-border">
+	return (
+		<div className="space-y-6">
+			{/* Breadcrumb & Header */}
+			<div>
+				<nav
+					aria-label="Breadcrumb"
+					className="flex items-center gap-2 text-xs text-muted-foreground"
+				>
+					<span>Portal Admin</span>
+					<span aria-hidden="true">/</span>
+					<span className="font-medium text-foreground">
+						Dashboard Eksekutif
+					</span>
+				</nav>
+
+				<div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+					<div>
+						<h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+							Dashboard Admin
+						</h1>
+						<p className="mt-1.5 text-sm text-muted-foreground">
+							Ringkasan laporan dan statistik layanan pengaduan Kabupaten
+							Bandung.
+						</p>
+					</div>
+
+					<div className="flex flex-wrap items-center gap-2.5">
+						<Select
+							value={periode}
+							onValueChange={(val) => {
+								if (val === 'semester' || val === 'setahun') {
+									setPeriode(val)
+								}
+							}}
+						>
+							<SelectTrigger className="h-9 w-52 bg-card">
+								<SelectValue placeholder="Pilih periode" />
+							</SelectTrigger>
+							<SelectContent>
+								<SelectItem value="semester">
+									Periode: 6 Bulan Terakhir
+								</SelectItem>
+								<SelectItem value="setahun">
+									Periode: 12 Bulan Terakhir
+								</SelectItem>
+							</SelectContent>
+						</Select>
+
+						<Button type="button" size="sm" onClick={() => window.print()}>
+							<Printer className="size-3.5" aria-hidden="true" />
+							Unduh Laporan (.PDF)
+						</Button>
+					</div>
+				</div>
+			</div>
+
+			{/* 4 Executive KPI Cards */}
+			<div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
 				{dashboardRingkasan.map((s) => {
-					const delta = formatDeltaText(s)
+					const badge = kpiBadgeMeta(s)
+					const valueColor =
+						s.id === 'aktif'
+							? 'text-gov-amber'
+							: s.id === 'selesaiBulanIni'
+								? 'text-gov-emerald'
+								: s.id === 'pengguna'
+									? 'text-primary'
+									: 'text-foreground'
+
 					return (
-						<div key={s.id} className="px-8 py-4 border-r">
-							<div className="py-2 flex flex-col gap-2">
-								<p className="font-semibold text-2xl">
-									{s.value.toLocaleString('id-ID')} {upCaseFirstLetter(s.unit)}
+						<div
+							key={s.id}
+							className="rounded-xl border border-border bg-card p-5 shadow-xs"
+						>
+							<div className="flex items-center justify-between gap-2">
+								<p className="text-xs font-semibold text-muted-foreground">
+									{s.label}
 								</p>
-								<p className="text-muted-foreground">{s.label}</p>
-								<p className={`${deltaTextStyle(s.delta)}`}>{delta}</p>
+								<Badge variant={badge.variant}>{badge.text}</Badge>
 							</div>
+							<p
+								className={`mt-3 text-2xl font-bold tracking-tight tabular-nums ${valueColor}`}
+							>
+								{s.value.toLocaleString('id-ID')}
+							</p>
+							<p className="mt-1 text-xs text-muted-foreground">
+								{kpiSubtext(s)} ({upCaseFirstLetter(s.unit)})
+							</p>
 						</div>
 					)
 				})}
-			</Card>
-			<TrenChart />
-			<div className="grid grid-cols-2 gap-6 mb-5">
-				<ProgressTable
+			</div>
+
+			{/* Trend Chart */}
+			<section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+				<div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+					<div>
+						<h2 className="text-base font-bold text-foreground">
+							Tren Pengaduan Masuk vs. Selesai (
+							{periode === 'semester' ? '6 Bulan' : '12 Bulan'} Terakhir)
+						</h2>
+						<p className="mt-0.5 text-xs text-muted-foreground">
+							Perbandingan volume laporan warga masuk terhadap penyelesaian
+							lintas OPD Kabupaten Bandung.
+						</p>
+					</div>
+
+					<div className="inline-flex rounded-lg border border-border bg-muted p-1">
+						<button
+							type="button"
+							onClick={() => setPeriode('semester')}
+							aria-pressed={periode === 'semester'}
+							className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+								periode === 'semester'
+									? 'bg-card text-foreground shadow-xs'
+									: 'text-muted-foreground hover:text-foreground'
+							}`}
+						>
+							6 Bulan
+						</button>
+						<button
+							type="button"
+							onClick={() => setPeriode('setahun')}
+							aria-pressed={periode === 'setahun'}
+							className={`rounded-md px-3 py-1 text-xs font-semibold transition-colors ${
+								periode === 'setahun'
+									? 'bg-card text-foreground shadow-xs'
+									: 'text-muted-foreground hover:text-foreground'
+							}`}
+						>
+							12 Bulan
+						</button>
+					</div>
+				</div>
+
+				<div className="mt-5">
+					<ChartContainer
+						config={chartConfig}
+						className="aspect-auto h-72 w-full"
+					>
+						<BarChart
+							accessibilityLayer
+							data={periode === 'semester' ? trenSemester : trenSetahun}
+						>
+							<CartesianGrid vertical={false} />
+							<XAxis
+								dataKey="bulan"
+								tickLine={false}
+								tickMargin={10}
+								axisLine={false}
+								tickFormatter={(value) => value.slice(0, 3)}
+							/>
+							<ChartTooltip
+								cursor={false}
+								content={<ChartTooltipContent indicator="dashed" />}
+							/>
+							<ChartLegend content={<ChartLegendContent />} />
+							<Bar dataKey="masuk" fill="var(--color-masuk)" radius={6} />
+							<Bar dataKey="selesai" fill="var(--color-selesai)" radius={6} />
+						</BarChart>
+					</ChartContainer>
+				</div>
+			</section>
+
+			{/* 2-Column Progress Cards */}
+			<div className="grid gap-6 lg:grid-cols-2">
+				<ProgressCard
 					title="Pengaduan per Kategori"
-					desc="Total sepanjang waktu."
+					desc="Total sepanjang waktu"
 					kategoriData={kategoriPengaduan}
 				/>
-				<ProgressTable
-					title="Pengaduan per kecamatan"
-					desc="8 kecamatan dengan pengaduan terbanyak."
+				<ProgressCard
+					title="Pengaduan per Kecamatan (Top 8)"
+					desc="8 kecamatan tertinggi"
 					kecamatanData={kecamatanPengaduan}
 				/>
 			</div>
-			<div className="grid grid-cols-2 gap-6">
+
+			{/* 2-Column Bottom Row */}
+			<div className="grid gap-6 lg:grid-cols-2">
 				<DistributionChart />
-				<Card className="px-8">
-					<CardTitle>Aktivitas Terbaru</CardTitle>
-					<CardDescription>Kejadian terakhir di sistem.</CardDescription>
-					<CardContent className="px-0">
-						<Table>
-							<TableBody>
-								{aktivitasTerbaru.map((a) => (
-									<TableRow key={a.id}>
-										<TableCell className="flex justify-between items-center">
-											<p>{a.pesan}</p>
-											<p className="text-muted-foreground">{a.waktu}</p>
-										</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</Table>
-					</CardContent>
-				</Card>
+
+				<section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+					<div className="flex items-center justify-between gap-2 border-b border-border pb-4">
+						<h2 className="text-base font-bold text-foreground">
+							Aktivitas Terbaru Sistem
+						</h2>
+						<span className="text-xs text-muted-foreground">
+							Kejadian terakhir di sistem
+						</span>
+					</div>
+
+					<ul className="divide-y divide-border">
+						{aktivitasTerbaru.map((a) => (
+							<li
+								key={a.id}
+								className="flex items-center justify-between gap-4 py-3.5 text-xs"
+							>
+								<span className="flex items-center gap-2.5">
+									<span
+										aria-hidden="true"
+										className={`size-2 shrink-0 rounded-full ${activityDotColor[a.jenis]}`}
+									/>
+									<span
+										className={
+											a.jenis === 'melewatiSla'
+												? 'font-semibold text-destructive'
+												: 'font-medium text-foreground'
+										}
+									>
+										{a.pesan}
+									</span>
+								</span>
+								<span className="shrink-0 text-muted-foreground">
+									{a.waktu}
+								</span>
+							</li>
+						))}
+					</ul>
+				</section>
 			</div>
 		</div>
 	)
 }
 
-type ProgressTableBase = {
+type ProgressCardBase = {
 	title: string
 	desc: string
 }
 
-type ProgressTableProps = ProgressTableBase &
+type ProgressCardProps = ProgressCardBase &
 	(
 		| { kategoriData: CategoryStat[]; kecamatanData?: never }
 		| { kecamatanData: DistrictStat[]; kategoriData?: never }
 	)
 
-function ProgressTable({
+function ProgressCard({
 	title,
 	desc,
 	kategoriData,
 	kecamatanData
-}: ProgressTableProps) {
+}: ProgressCardProps) {
 	const kategoriMax = kategoriData
 		? Math.max(...kategoriData.map((r) => r.total))
 		: 0
@@ -141,157 +347,76 @@ function ProgressTable({
 		: 0
 
 	return (
-		<Card className="px-8">
-			<CardTitle>{title}</CardTitle>
-			<CardDescription>{desc}</CardDescription>
-			<CardContent className="px-0">
-				<Table>
-					{kategoriData && (
-						<TableBody>
-							{kategoriData.map((k) => (
-								<TableRow key={k.kategori}>
-									<TableCell>
-										<Progress
-											value={(k.total / kategoriMax) * 100}
-											className={`flex justify-between`}
-										>
-											<ProgressLabel>{k.kategori}</ProgressLabel>
-											<p>{k.total}</p>
-										</Progress>
-									</TableCell>
-								</TableRow>
-							))}
-						</TableBody>
-					)}
-					{kecamatanData && (
-						<TableBody>
-							{kecamatanData.map((k) => (
-								<TableRow key={k.kecamatan}>
-									<TableCell>
-										<Progress
-											value={(k.total / kecamatanMax) * 100}
-											className={`flex justify-between`}
-										>
-											<ProgressLabel>{k.kecamatan}</ProgressLabel>
-											<p>{k.total}</p>
-										</Progress>
-									</TableCell>
-								</TableRow>
-							))}
-						</TableBody>
-					)}
-				</Table>
-			</CardContent>
-		</Card>
-	)
-}
+		<section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+			<div className="flex items-center justify-between gap-2 border-b border-border pb-4">
+				<h2 className="text-base font-bold text-foreground">{title}</h2>
+				<span className="text-xs text-muted-foreground">{desc}</span>
+			</div>
 
-function TrenChart() {
-	const chartConfig = {
-		masuk: {
-			label: 'Masuk',
-			color: 'var(--chart-1)'
-		},
-		selesai: {
-			label: 'Selesai',
-			color: 'var(--chart-2)'
-		}
-	} satisfies ChartConfig
-	return (
-		<Card className="px-8 mb-5">
-			<CardTitle className="text-xl">Tren Pengaduan</CardTitle>
-			<CardDescription>
-				Pengaduan masuk dibandingkan yang diselesaikan per bulan.
-			</CardDescription>
-			<CardContent className="px-0">
-				<div>
-					<Tabs>
-						<TabsList className="flex justify-between">
-							<TabsTrigger value={'semester'}>6 Bulan</TabsTrigger>
-							<TabsTrigger value={'setahun'}>12 Bulan</TabsTrigger>
-						</TabsList>
-						<TabsContent value={'semester'}>
-							<ChartContainer
-								config={chartConfig}
-								className="aspect-auto h-70 w-full"
-							>
-								<BarChart accessibilityLayer data={trenSemester}>
-									<CartesianGrid vertical={false} />
-									<XAxis
-										dataKey="bulan"
-										tickLine={false}
-										tickMargin={10}
-										axisLine={false}
-										tickFormatter={(value) => value.slice(0, 3)}
-									/>
-									<ChartTooltip
-										cursor={false}
-										content={<ChartTooltipContent indicator="dashed" />}
-									/>
-									<ChartLegend content={<ChartLegendContent />} />
-									<Bar dataKey="masuk" fill="var(--color-masuk)" radius={4} />
-									<Bar
-										dataKey="selesai"
-										fill="var(--color-selesai)"
-										radius={4}
-									/>
-								</BarChart>
-							</ChartContainer>
-						</TabsContent>
-						<TabsContent value={'setahun'}>
-							<ChartContainer
-								config={chartConfig}
-								className="aspect-auto h-70 w-full"
-							>
-								<BarChart accessibilityLayer data={trenSetahun}>
-									<CartesianGrid vertical={false} />
-									<XAxis
-										dataKey="bulan"
-										tickLine={false}
-										tickMargin={10}
-										axisLine={false}
-										tickFormatter={(value) => value.slice(0, 3)}
-									/>
-									<ChartTooltip
-										cursor={false}
-										content={<ChartTooltipContent indicator="dashed" />}
-									/>
+			<ul className="mt-5 space-y-4">
+				{kategoriData?.map((k) => (
+					<li key={k.kategori} className="space-y-1.5">
+						<div className="flex items-center justify-between text-xs">
+							<span className="font-medium text-foreground">{k.kategori}</span>
+							<span className="font-bold tabular-nums text-primary">
+								{k.total.toLocaleString('id-ID')}
+							</span>
+						</div>
+						<Progress value={(k.total / kategoriMax) * 100} />
+					</li>
+				))}
 
-									<ChartLegend content={<ChartLegendContent />} />
-									<Bar dataKey="masuk" fill="var(--color-masuk)" radius={4} />
-									<Bar
-										dataKey="selesai"
-										fill="var(--color-selesai)"
-										radius={4}
-									/>
-								</BarChart>
-							</ChartContainer>
-						</TabsContent>
-					</Tabs>
-				</div>
-			</CardContent>
-		</Card>
+				{kecamatanData?.map((k, index) => (
+					<li key={k.kecamatan} className="space-y-1.5">
+						<div className="flex items-center justify-between text-xs">
+							<span className="font-medium text-foreground">
+								{index + 1}. {k.kecamatan}
+							</span>
+							<span className="font-bold tabular-nums text-foreground">
+								{k.total.toLocaleString('id-ID')}
+							</span>
+						</div>
+						<Progress value={(k.total / kecamatanMax) * 100} />
+					</li>
+				))}
+			</ul>
+		</section>
 	)
 }
 
 function DistributionChart() {
 	const data = distribusiStatus
-
 	const grandTotal = data.reduce((sum, d) => sum + d.total, 0)
+
 	const statusColor: Record<string, string> = {
-		Selesai: 'bg-success',
-		Diproses: 'bg-info',
-		Diverifikasi: 'bg-warning',
-		Diterima: 'bg-muted-foreground',
-		Ditolak: 'bg-destructive'
+		Selesai: 'bg-gov-emerald',
+		Diproses: 'bg-gov-indigo',
+		Diverifikasi: 'bg-primary',
+		Diterima: 'bg-gov-amber',
+		Ditolak: 'bg-gov-red'
+	}
+
+	const statusTextColor: Record<string, string> = {
+		Selesai: 'text-gov-emerald',
+		Diproses: 'text-gov-indigo',
+		Diverifikasi: 'text-primary',
+		Diterima: 'text-gov-amber',
+		Ditolak: 'text-gov-red'
 	}
 
 	return (
-		<Card className="px-8">
-			<CardTitle>Distribusi Laporan</CardTitle>
-			<CardDescription>Satus seluruh pengaduan saat ini.</CardDescription>
-			<CardContent className="px-0 flex flex-col gap-4">
-				{/* Bar bertumpuk */}
+		<section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+			<div className="flex items-center justify-between gap-2 border-b border-border pb-4">
+				<h2 className="text-base font-bold text-foreground">
+					Distribusi Status Pengaduan
+				</h2>
+				<span className="text-xs text-muted-foreground">
+					Total {grandTotal.toLocaleString('id-ID')} pengaduan
+				</span>
+			</div>
+
+			{/* Interactive Tooltip Stacked Bar */}
+			<div className="mt-5">
 				<TooltipProvider delay={0}>
 					<div className="flex h-4 w-full gap-0.5 overflow-hidden rounded-full bg-muted">
 						{data.map((d) => (
@@ -321,30 +446,32 @@ function DistributionChart() {
 						))}
 					</div>
 				</TooltipProvider>
+			</div>
 
-				{/* Legenda */}
-				<ul className="space-y-2">
-					{data.map((d) => (
-						<li
-							key={d.status}
-							className="flex items-center justify-between text-sm"
+			{/* Status Breakdown Rows */}
+			<ul className="mt-5 space-y-3">
+				{data.map((d) => (
+					<li key={d.status} className="grid grid-cols-[96px_1fr_auto] items-center gap-3 text-xs">
+						<span
+							className={`font-semibold ${statusTextColor[d.status] ?? 'text-foreground'}`}
 						>
-							<span className="flex items-center gap-2">
-								<span
-									className={`${statusColor[d.status] ?? 'bg-primary'} size-2.5 rounded-full`}
-								/>
-								{d.status}
-							</span>
-							<span className="text-muted-foreground tabular-nums">
-								<span className="font-medium text-foreground">
-									{d.total.toLocaleString('id-ID')}
-								</span>{' '}
-								· {d.persen}%
-							</span>
-						</li>
-					))}
-				</ul>
-			</CardContent>
-		</Card>
+							{d.status}
+						</span>
+						<div className="h-2 overflow-hidden rounded-full bg-muted">
+							<div
+								className={`h-full rounded-full ${statusColor[d.status] ?? 'bg-primary'}`}
+								style={{ width: `${Math.max(3, d.persen)}%` }}
+							/>
+						</div>
+						<span className="tabular-nums text-muted-foreground">
+							<strong className="text-foreground">
+								{d.total.toLocaleString('id-ID')}
+							</strong>{' '}
+							({d.persen}%)
+						</span>
+					</li>
+				))}
+			</ul>
+		</section>
 	)
 }

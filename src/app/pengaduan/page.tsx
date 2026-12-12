@@ -1,19 +1,63 @@
 'use client'
 
+import { Plus, Search } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
-import { DUMMY_PENGADUAN, STATUS_PENGADUAN } from '@/const/pengaduan'
+import { buttonVariants } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow
+} from '@/components/ui/table'
+import { DUMMY_PENGADUAN, type Status_pengaduan } from '@/const/pengaduan'
+
+const FILTER_TABS = [
+	'Semua',
+	'Diterima',
+	'Diverifikasi',
+	'Diproses',
+	'Selesai',
+	'Ditolak'
+] as const
+
+function statusBadgeVariant(status: Status_pengaduan) {
+	switch (status) {
+		case 'Diterima':
+			return 'outline' as const
+		case 'Diverifikasi':
+			return 'info' as const
+		case 'Diproses':
+			return 'amber' as const
+		case 'Selesai':
+			return 'success' as const
+		case 'Ditolak':
+			return 'destructive' as const
+	}
+}
+
+function slaTextStyle(sisaSla: string) {
+	if (sisaSla === 'Tepat waktu') {
+		return 'font-semibold text-gov-emerald'
+	}
+	if (sisaSla.startsWith('1 ') || sisaSla.startsWith('2 ')) {
+		return 'font-semibold text-gov-amber'
+	}
+	return 'font-medium text-primary'
+}
 
 export default function Pengaduan() {
-	const [status, setStatus] = useState('Semua')
+	const [status, setStatus] = useState<string>('Semua')
 	const [cari, setCari] = useState('')
 
 	const hitung = useMemo(() => {
 		return DUMMY_PENGADUAN.reduce(
 			(acc: Record<string, number>, item) => {
-				const statusKey = item.status
-				acc[statusKey] = (acc[statusKey] || 0) + 1
+				acc[item.status] = (acc[item.status] || 0) + 1
 				return acc
 			},
 			{ Semua: DUMMY_PENGADUAN.length }
@@ -21,151 +65,198 @@ export default function Pengaduan() {
 	}, [])
 
 	const tampil = useMemo(() => {
+		const q = cari.trim().toLowerCase()
 		return DUMMY_PENGADUAN.filter(
 			(p) =>
 				(status === 'Semua' || p.status === status) &&
-				(p.judul + p.id + p.kategori + p.kecamatan)
-					.toLowerCase()
-					.includes(cari.toLowerCase())
+				(!q ||
+					`${p.judul} ${p.id} ${p.kategori} ${p.kecamatan} ${p.opd}`
+						.toLowerCase()
+						.includes(q))
 		)
 	}, [status, cari])
 
 	const ringkasan = [
-		{ label: 'Total pengaduan', nilai: hitung.Semua },
 		{
-			label: 'Sedang diproses',
+			label: 'Total Pengaduan',
+			nilai: hitung.Semua,
+			sublabel: 'Seluruh tiket tercatat',
+			valueClass: 'text-foreground'
+		},
+		{
+			label: 'Sedang Diproses',
 			nilai:
 				(hitung.Diterima || 0) +
 				(hitung.Diverifikasi || 0) +
-				(hitung.Diproses || 0)
+				(hitung.Diproses || 0),
+			sublabel: 'Diterima, Diverifikasi, Diproses',
+			valueClass: 'text-gov-amber'
 		},
-		{ label: 'Selesai', nilai: hitung.Selesai || 0 },
-		{ label: 'Ditolak', nilai: hitung.Ditolak || 0 }
+		{
+			label: 'Selesai Tepat Waktu',
+			nilai: hitung.Selesai || 0,
+			sublabel: '100% sesuai batas SLA',
+			valueClass: 'text-gov-emerald'
+		},
+		{
+			label: 'Ditolak / Diarsipkan',
+			nilai: hitung.Ditolak || 0,
+			sublabel: 'Lihat alasan verifikator',
+			valueClass: 'text-gov-red'
+		}
 	]
 
 	return (
-		<div className="relative min-h-screen overflow-hidden px-6 pb-24 pt-28">
-			<div className="relative mx-auto max-w-5xl">
-				{/* Header */}
-				<div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-					<div>
-						<h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">
-							Pengaduan saya
-						</h1>
-						<p className="mt-3 text-muted-foreground">
-							Pantau status setiap laporan yang pernah Anda sampaikan.
-						</p>
-					</div>
-					<Link
-						href="/pengaduan/baru"
-						className="inline-flex items-center justify-center gap-2 rounded-full bg-foreground px-6 py-3 text-sm font-semibold text-background transition hover:bg-foreground/90"
+		<div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-8 lg:px-20">
+			{/* Breadcrumb */}
+			<nav
+				aria-label="Breadcrumb"
+				className="flex items-center gap-2 text-xs text-muted-foreground"
+			>
+				<Link href="/" className="hover:text-foreground">
+					Beranda
+				</Link>
+				<span aria-hidden="true">/</span>
+				<span className="font-medium text-foreground">Pengaduan Saya</span>
+			</nav>
+
+			{/* Header */}
+			<div className="mt-3 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+				<div>
+					<h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+						Pengaduan Saya
+					</h1>
+					<p className="mt-1.5 text-sm text-muted-foreground">
+						Pantau status verifikasi, disposisi OPD, dan sisa SLA seluruh
+						laporan Anda.
+					</p>
+				</div>
+				<Link
+					href="/pengaduan/baru"
+					className={buttonVariants({ size: 'lg' })}
+				>
+					<Plus className="size-4" aria-hidden="true" />
+					Buat Pengaduan Baru
+				</Link>
+			</div>
+
+			{/* 4 Civic KPI Cards */}
+			<div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+				{ringkasan.map((r) => (
+					<div
+						key={r.label}
+						className="rounded-xl border border-border bg-card p-5 shadow-xs"
 					>
-						<span className="text-lg leading-none">+</span> Buat pengaduan
-					</Link>
-				</div>
+						<p className={`text-2xl font-bold tracking-tight ${r.valueClass}`}>
+							{r.nilai}
+						</p>
+						<p className="mt-1 text-sm font-semibold text-foreground">
+							{r.label}
+						</p>
+						<p className="mt-0.5 text-xs text-muted-foreground">{r.sublabel}</p>
+					</div>
+				))}
+			</div>
 
-				{/* Ringkasan */}
-				<div className="mt-10 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-border bg-border lg:grid-cols-4">
-					{ringkasan.map((r) => (
-						<div key={r.label} className="bg-card p-6">
-							<p className="text-3xl font-semibold tracking-tight">{r.nilai}</p>
-							<p className="mt-1.5 text-sm text-muted-foreground">{r.label}</p>
-						</div>
-					))}
-				</div>
-
-				{/* Filter */}
-				<div className="mt-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-					<div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
-						{STATUS_PENGADUAN.map((s) => (
+			{/* Filter Pills & Search */}
+			<div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+				<div className="flex flex-wrap gap-2">
+					{FILTER_TABS.map((s) => {
+						const active = status === s
+						return (
 							<button
 								key={s}
 								type="button"
 								onClick={() => setStatus(s)}
-								className={`shrink-0 rounded-full border px-4 py-2 text-sm transition ${
-									status === s
-										? 'border-foreground bg-foreground text-background'
-										: 'border-border text-muted-foreground hover:border-foreground/30 hover:text-foreground'
+								aria-pressed={active}
+								className={`rounded-full border px-4 py-1.5 text-xs font-semibold transition-colors ${
+									active
+										? 'border-gov-navy bg-gov-navy text-white dark:border-primary dark:bg-primary'
+										: 'border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground'
 								}`}
 							>
-								{s}
-								<span
-									className={`ml-2 text-xs ${status === s ? 'text-background/70' : 'text-muted-foreground/80'}`}
-								>
-									{hitung[s] || 0}
-								</span>
+								{s} ({hitung[s] || 0})
 							</button>
-						))}
-					</div>
-					<input
+						)
+					})}
+				</div>
+
+				<div className="relative w-full lg:w-80">
+					<Search
+						className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+						aria-hidden="true"
+					/>
+					<Input
 						type="search"
 						value={cari}
 						onChange={(e) => setCari(e.target.value)}
 						placeholder="Cari judul, nomor tiket, kecamatan..."
-						className="w-full rounded-full border border-input bg-background px-5 py-2.5 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-ring lg:w-80 dark:bg-input/30"
+						className="h-10 bg-card pl-9"
+						aria-label="Cari pengaduan saya"
 					/>
 				</div>
+			</div>
 
-				{/* Daftar */}
-				<div className="mt-6 overflow-hidden rounded-2xl border border-border bg-card">
-					{tampil.length === 0 ? (
-						<div className="px-6 py-20 text-center">
-							<p className="text-lg font-medium">
-								Tidak ada pengaduan ditemukan
-							</p>
-							<p className="mt-2 text-sm text-muted-foreground">
-								Coba ubah filter atau kata kunci pencarian.
-							</p>
-						</div>
-					) : (
-						<ul className="divide-y divide-border">
+			{/* Ticket Table Card */}
+			<div className="mt-5 overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+				{tampil.length === 0 ? (
+					<div className="px-6 py-16 text-center">
+						<p className="text-base font-semibold text-foreground">
+							Tidak ada pengaduan ditemukan
+						</p>
+						<p className="mt-1.5 text-sm text-muted-foreground">
+							Coba ubah filter status atau kata kunci pencarian.
+						</p>
+					</div>
+				) : (
+					<Table>
+						<TableHeader>
+							<TableRow>
+								<TableHead>Tiket &amp; Judul Pengaduan</TableHead>
+								<TableHead>OPD &amp; Kecamatan</TableHead>
+								<TableHead>Sisa SLA</TableHead>
+								<TableHead className="text-right">Status &amp; Aksi</TableHead>
+							</TableRow>
+						</TableHeader>
+						<TableBody>
 							{tampil.map((p) => (
-								<li key={p.id}>
-									<Link
-										href={`/pengaduan/${p.id}`}
-										className="flex flex-col gap-3 px-6 py-5 transition hover:bg-muted/50 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
-									>
-										<div className="min-w-0">
-											<p className="truncate font-medium text-foreground">
-												{p.judul}
-											</p>
-											<p className="mt-1 text-xs text-muted-foreground">
-												<span className="font-mono">{p.id}</span> · {p.kategori}{' '}
-												· Kec. {p.kecamatan} · {p.tanggal}
-											</p>
-										</div>
-										<div className="flex shrink-0 items-center gap-4">
-											<span className="text-xs text-muted-foreground">
-												{p.sisaSla}
-											</span>
-											<Badge
-												variant={
-													p.status === 'Diterima'
-														? 'outline'
-														: p.status === 'Diproses'
-															? 'warning'
-															: p.status === 'Ditolak'
-																? 'destructive'
-																: p.status === 'Diverifikasi'
-																	? 'default'
-																	: 'success'
-												}
-											>
+								<TableRow key={p.id}>
+									<TableCell className="max-w-md whitespace-normal">
+										<Link
+											href={`/pengaduan/${p.id}`}
+											className="block font-semibold text-foreground hover:text-primary"
+										>
+											{p.judul}
+										</Link>
+										<p className="mt-0.5 text-xs text-muted-foreground">
+											<span className="font-mono">{p.id}</span> · {p.kategori}
+											{p.anonim ? ' · Mode Anonim' : ''} · {p.tanggal}
+										</p>
+									</TableCell>
+									<TableCell className="text-xs text-muted-foreground">
+										{p.opd} · Kec. {p.kecamatan}
+									</TableCell>
+									<TableCell className={`text-xs ${slaTextStyle(p.sisaSla)}`}>
+										{p.sisaSla}
+									</TableCell>
+									<TableCell className="text-right">
+										<div className="inline-flex items-center gap-3">
+											<Badge variant={statusBadgeVariant(p.status)}>
 												{p.status}
 											</Badge>
-											<span
-												aria-hidden
-												className="hidden text-muted-foreground sm:inline"
+											<Link
+												href={`/pengaduan/${p.id}`}
+												className="text-xs font-semibold text-primary hover:underline"
 											>
-												→
-											</span>
+												Detail →
+											</Link>
 										</div>
-									</Link>
-								</li>
+									</TableCell>
+								</TableRow>
 							))}
-						</ul>
-					)}
-				</div>
+						</TableBody>
+					</Table>
+				)}
 			</div>
 		</div>
 	)

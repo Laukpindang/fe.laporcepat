@@ -54,6 +54,16 @@ export const KATEGORI_PELAPORAN_ICON = [
 	{ nama: 'Lainnya', ikon: 'M5 12h.01M12 12h.01M19 12h.01' }
 ]
 
+export const KATEGORI_OPD_MAP: Record<string, string> = {
+	'Jalan & jembatan': 'Dinas PUTR',
+	'Penerangan jalan': 'Dinas Perhubungan',
+	'Drainase & banjir': 'Dinas PUTR',
+	'Taman & ruang terbuka': 'Dinas Lingkungan Hidup',
+	'Transportasi umum': 'Dinas Perhubungan',
+	'Kesehatan & pendidikan': 'Dinas Kesehatan & Pendidikan',
+	Lainnya: 'Diskominfo / OPD Terkait'
+}
+
 export const SLA_STANDAR: Record<
 	PengaduanKategori,
 	{ responsHari: number; selesaiHari: number }
@@ -73,6 +83,8 @@ type Pengaduan = {
 	status: Status_pengaduan
 	kategori: string
 	kecamatan: string
+	opd: string
+	anonim?: boolean
 	tanggal: string
 	sisaSla: string
 }
@@ -85,6 +97,8 @@ export const DUMMY_PENGADUAN: Pengaduan[] = [
 		status: 'Diproses',
 		kategori: 'Penerangan jalan',
 		kecamatan: 'Soreang',
+		opd: 'Dinas Perhubungan',
+		anonim: true,
 		tanggal: '19 Okt 2026',
 		sisaSla: '2 hari lagi'
 	},
@@ -95,6 +109,8 @@ export const DUMMY_PENGADUAN: Pengaduan[] = [
 		status: 'Diverifikasi',
 		kategori: 'Jalan & jembatan',
 		kecamatan: 'Banjaran',
+		opd: 'Dinas PUTR',
+		anonim: false,
 		tanggal: '18 Okt 2026',
 		sisaSla: '4 hari lagi'
 	},
@@ -105,6 +121,8 @@ export const DUMMY_PENGADUAN: Pengaduan[] = [
 		status: 'Diterima',
 		kategori: 'Drainase & banjir',
 		kecamatan: 'Dayeuhkolot',
+		opd: 'Dinas PUTR',
+		anonim: false,
 		tanggal: '17 Okt 2026',
 		sisaSla: '5 hari lagi'
 	},
@@ -115,6 +133,8 @@ export const DUMMY_PENGADUAN: Pengaduan[] = [
 		status: 'Selesai',
 		kategori: 'Taman & ruang terbuka',
 		kecamatan: 'Cileunyi',
+		opd: 'Dinas Lingkungan Hidup',
+		anonim: true,
 		tanggal: '12 Okt 2026',
 		sisaSla: 'Tepat waktu'
 	},
@@ -125,6 +145,8 @@ export const DUMMY_PENGADUAN: Pengaduan[] = [
 		status: 'Selesai',
 		kategori: 'Transportasi umum',
 		kecamatan: 'Majalaya',
+		opd: 'Dinas Perhubungan',
+		anonim: false,
 		tanggal: '8 Okt 2026',
 		sisaSla: 'Tepat waktu'
 	}

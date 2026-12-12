@@ -1,37 +1,42 @@
 'use client'
 
-import { useState } from 'react'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Suspense } from 'react'
 import Log from './log'
 import SLA from './sla'
 import Verifikasi from './verifikasi'
 
-const petugasTabs = ['SLA', 'Verifikasi', 'Log Pengaduan']
+type PetugasTab = 'verifikasi' | 'sla' | 'log'
 
-export default function Petugas() {
-	const [activeTab, setActiveTab] = useState('Verifikasi')
+function PetugasContent() {
+	const router = useRouter()
+	const searchParams = useSearchParams()
+	const rawTab = searchParams.get('tab')
+
+	const activeTab: PetugasTab =
+		rawTab === 'sla' ? 'sla' : rawTab === 'log' ? 'log' : 'verifikasi'
+
+	const handleTabSwitch = (nextTab: PetugasTab) => {
+		router.push(`/petugas?tab=${nextTab}`)
+	}
 
 	return (
-		<div className="relative min-h-screen overflow-hidden px-6 pb-24 pt-24 antialiased">
-			{/* Bagian tab untuk perpindahan halaman petugas, dengan value seperti yang ada pada petugasTabs*/}
-			<Tabs value={activeTab} onValueChange={setActiveTab}>
-				<TabsList className="w-1/3">
-					{petugasTabs.map((tab) => (
-						<TabsTrigger key={tab} value={tab}>
-							{tab}
-						</TabsTrigger>
-					))}
-				</TabsList>
-				<TabsContent value={'SLA'}>
-					<SLA tabSwitch={(e) => setActiveTab(e)} />
-				</TabsContent>
-				<TabsContent value={'Verifikasi'}>
-					<Verifikasi />
-				</TabsContent>
-				<TabsContent value={'Log Pengaduan'}>
-					<Log />
-				</TabsContent>
-			</Tabs>
+		<div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-8 lg:px-20">
+			{activeTab === 'sla' ? (
+				<SLA tabSwitch={handleTabSwitch} />
+			) : activeTab === 'log' ? (
+				<Log />
+			) : (
+				<Verifikasi />
+			)}
 		</div>
+	)
+}
+
+export default function Petugas() {
+	return (
+		<Suspense fallback={null}>
+			<PetugasContent />
+		</Suspense>
 	)
 }

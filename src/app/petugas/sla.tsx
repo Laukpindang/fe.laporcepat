@@ -1,15 +1,10 @@
 'use client'
 
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Printer } from 'lucide-react'
+import Link from 'next/link'
 import { Bar, BarChart, CartesianGrid, LabelList, XAxis } from 'recharts'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-	Card,
-	CardContent,
-	CardDescription,
-	CardTitle
-} from '@/components/ui/card'
 import {
 	type ChartConfig,
 	ChartContainer,
@@ -39,77 +34,141 @@ import {
 
 const chartConfig = {
 	persen: {
-		label: 'Kepatuhan SLA (%) ',
-		color: 'var(--chart-5)'
+		label: 'Kepatuhan SLA (%)',
+		color: 'var(--chart-1)'
 	}
 } satisfies ChartConfig
 
-const deltaTextStyle = (delta: number | null) => {
-	return delta
-		? delta < 0
-			? 'text-destructive'
-			: 'text-success'
-		: 'text-warning'
-}
-
-const formatDeltaText = (s: SlaSummaryItem) => {
-	if (s.delta == null) return s.note ?? '-'
-	const sign = s.delta > 0 ? '+' : '' // minus sudah ikut dari angkanya
+const formatDeltaBadge = (s: SlaSummaryItem) => {
+	if (s.delta == null) return { text: 'Perlu Eskalasi', variant: 'destructive' as const }
+	const sign = s.delta > 0 ? '+' : ''
 	const unit = s.deltaUnit === '%' ? '%' : s.deltaUnit ? ` ${s.deltaUnit}` : ''
-	return `${sign}${s.delta}${unit} dari bulan lalu`
+	const text = `${sign}${s.delta}${unit}`
+	if (s.id === 'waktuRespons') {
+		return {
+			text: `${text} lebih cepat`,
+			variant: s.delta < 0 ? ('success' as const) : ('amber' as const)
+		}
+	}
+	return {
+		text,
+		variant: s.delta >= 0 ? ('success' as const) : ('destructive' as const)
+	}
 }
 
-export default function SLA({ tabSwitch }: { tabSwitch: (e: string) => void }) {
+export default function SLA({
+	tabSwitch
+}: {
+	tabSwitch: (tab: 'verifikasi' | 'sla' | 'log') => void
+}) {
 	const { pengaduanList } = usePengaduan('terlambat')
-
 	const cutList = pengaduanList.slice(0, 5)
 
-	const getKeterlambatan = (p: Pengaduan) =>
-		countDays(p.tanggalMasuk, getTodayLocalDate()) -
-		SLA_STANDAR[p.kategori as PengaduanKategori].responsHari
-	return (
-		<div className="my-5 flex flex-col gap-3">
-			<p className="text-3xl font-semibold">Monitoring SLA</p>
-			<p className="text-muted-foreground">
-				Statistik kinerja layanan: kecepatan respons, penyelesaian, dan
-				kepatuhan batas waktu.
-			</p>
+	const getKeterlambatan = (p: Pengaduan) => {
+		const responsHari =
+			SLA_STANDAR[p.kategori as PengaduanKategori]?.responsHari ?? 2
+		return Math.max(1, countDays(p.tanggalMasuk, getTodayLocalDate()) - responsHari)
+	}
 
-			<Card className="mt-8 mb-4 w-full grid grid-cols-4 py-0 border border-border">
+	return (
+		<div className="space-y-6">
+			{/* Breadcrumb & Header */}
+			<div>
+				<nav
+					aria-label="Breadcrumb"
+					className="flex items-center gap-2 text-xs text-muted-foreground"
+				>
+					<span>Portal Petugas</span>
+					<span aria-hidden="true">/</span>
+					<span className="font-medium text-foreground">
+						Monitoring Kepatuhan SLA
+					</span>
+				</nav>
+
+				<div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+					<div>
+						<h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+							Monitoring Kepatuhan SLA &amp; Kinerja OPD
+						</h1>
+						<p className="mt-1.5 text-sm text-muted-foreground">
+							Pantau capaian Service Level Agreement 6 bulan terakhir, standar
+							kategori, dan pengaduan eskalasi OPD.
+						</p>
+					</div>
+
+					<div className="flex flex-wrap items-center gap-2.5">
+						<Badge variant="outline">Periode: Okt 2026 (6 Bulan)</Badge>
+						<Button type="button" size="sm" onClick={() => window.print()}>
+							<Printer className="size-3.5" aria-hidden="true" />
+							Unduh Laporan SLA
+						</Button>
+					</div>
+				</div>
+			</div>
+
+			{/* 4 KPI Cards */}
+			<div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
 				{slaRingkasan.map((s) => {
-					const delta = formatDeltaText(s)
+					const badge = formatDeltaBadge(s)
+					const valueColor =
+						s.id === 'kepatuhan'
+							? 'text-gov-emerald'
+							: s.id === 'waktuRespons'
+								? 'text-primary'
+								: s.id === 'melewatiBatas'
+									? 'text-gov-red'
+									: 'text-foreground'
+
 					return (
-						<div key={s.id} className="px-8 border-r">
-							<div className="py-2 flex flex-col gap-2">
-								<p className="font-semibold text-2xl">
-									{s.value} {upCaseFirstLetter(s.unit)}
+						<div
+							key={s.id}
+							className="rounded-xl border border-border bg-card p-5 shadow-xs"
+						>
+							<div className="flex items-center justify-between gap-2">
+								<p className="text-xs font-semibold text-muted-foreground">
+									{s.label}
 								</p>
-								<p className="text-muted-foreground">{s.label}</p>
-								<p className={`${deltaTextStyle(s.delta)}`}>{delta}</p>
+								<Badge variant={badge.variant}>{badge.text}</Badge>
 							</div>
+							<p
+								className={`mt-3 text-2xl font-bold tracking-tight ${valueColor}`}
+							>
+								{s.value} {upCaseFirstLetter(s.unit)}
+							</p>
+							<p className="mt-1 text-xs text-muted-foreground">
+								{s.note ?? 'Dibandingkan rata-rata bulan sebelumnya'}
+							</p>
 						</div>
 					)
 				})}
-			</Card>
+			</div>
 
-			<div className="grid grid-cols-2 gap-8">
-				<Card className="p-4">
-					<CardTitle>Tren kepatuhan SLA (%)</CardTitle>
-					<CardDescription>
-						Persentase pengaduan selesai tepat waktu, 6 bulan terakhir.
-					</CardDescription>
-					<CardContent>
-						<ChartContainer config={chartConfig}>
+			{/* Row 2: SLA Trend Chart + Kinerja OPD */}
+			<div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+				<section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+					<div className="flex items-center justify-between gap-2">
+						<div>
+							<h2 className="text-base font-bold text-foreground">
+								Tren Kepatuhan SLA (6 Bulan Terakhir)
+							</h2>
+							<p className="mt-0.5 text-xs text-muted-foreground">
+								Persentase pengaduan selesai tepat waktu per bulan.
+							</p>
+						</div>
+						<Badge variant="info">Target Daerah: 90%</Badge>
+					</div>
+
+					<div className="mt-5">
+						<ChartContainer config={chartConfig} className="h-64 w-full">
 							<BarChart
 								accessibilityLayer
 								data={slaTren}
-								margin={{
-									top: 20
-								}}
+								margin={{ top: 24 }}
 							>
 								<CartesianGrid vertical={false} />
 								<XAxis
 									dataKey="bulan"
+									tickLine={false}
 									tickMargin={10}
 									axisLine={false}
 									tickFormatter={(value) => value.slice(0, 3)}
@@ -123,135 +182,141 @@ export default function SLA({ tabSwitch }: { tabSwitch: (e: string) => void }) {
 								<Bar dataKey="persen" fill="var(--color-persen)" radius={8}>
 									<LabelList
 										position="top"
-										offset={12}
+										offset={10}
 										className="fill-foreground"
 										fontSize={12}
 										formatter={(value: unknown) => `${value}%`}
 									/>
-									%
 								</Bar>
 							</BarChart>
 						</ChartContainer>
-					</CardContent>
-				</Card>
-				<Card className="p-4">
-					<CardTitle>Standar SLA per Kategori</CardTitle>
-					<CardDescription>
-						Batas waktu yang berlaku sejak pengaduan dinyatakan valid.
-					</CardDescription>
-					<CardContent className="px-0">
-						<Table>
-							<TableHeader>
-								<TableRow className="text-muted-foreground font-semibold">
-									<TableHead className="w-1/2 text-muted-foreground font-semibold text-md">
-										Kategori
-									</TableHead>
-									<TableHead className="text-muted-foreground font-semibold text-md">
-										Respons Hari
-									</TableHead>
-									<TableHead className="text-muted-foreground font-semibold text-md">
-										Selesai
-									</TableHead>
-								</TableRow>
-							</TableHeader>
-							<TableBody>
-								{slaStandar.map((sla) => (
-									<TableRow key={sla.kategori}>
-										<TableCell>{sla.kategori}</TableCell>
-										<TableCell className="font-semibold">
-											{sla.responsHari} Hari
-										</TableCell>
-										<TableCell className="font-semibold">
-											{sla.selesaiHari} Hari
-										</TableCell>
-									</TableRow>
-								))}
-							</TableBody>
-						</Table>
-					</CardContent>
-				</Card>
+					</div>
+				</section>
+
+				<section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+					<div className="flex items-center justify-between gap-2">
+						<div>
+							<h2 className="text-base font-bold text-foreground">
+								Kinerja Kepatuhan SLA per OPD Disposisi
+							</h2>
+							<p className="mt-0.5 text-xs text-muted-foreground">
+								Berdasarkan jumlah pengaduan yang ditangani bulan ini.
+							</p>
+						</div>
+						<span className="text-xs font-medium text-muted-foreground">
+							{kinerjaOpd.length} OPD
+						</span>
+					</div>
+
+					<ul className="mt-5 space-y-4">
+						{kinerjaOpd.map((opd) => (
+							<li key={opd.opd} className="space-y-1.5">
+								<div className="flex items-center justify-between gap-2 text-xs">
+									<span className="font-semibold text-foreground">
+										{opd.opd}
+									</span>
+									<span className="font-bold tabular-nums text-primary">
+										{opd.tepatWaktuPersen}% · {opd.rataRataSelesaiHari} hari (
+										{opd.ditangani} tiket)
+									</span>
+								</div>
+								<Progress value={opd.tepatWaktuPersen} />
+							</li>
+						))}
+					</ul>
+				</section>
 			</div>
-			<Card className="my-4 px-0">
-				<CardTitle className="px-8 text-xl flex flex-col gap-2">
-					<p>Kinerja per OPD</p>
-					<p className="text-sm font-normal text-muted-foreground">
-						Dibandingkan dari jumlah pengaduan yang ditangani bulan ini.
-					</p>
-				</CardTitle>
-				<CardContent>
+
+			{/* Row 3: Standar SLA Table + Pengaduan Melewati Batas SLA */}
+			<div className="grid gap-6 lg:grid-cols-[1.2fr_1fr]">
+				<section className="overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
+					<div className="flex items-center justify-between border-b border-border px-6 py-4">
+						<div>
+							<h2 className="text-base font-bold text-foreground">
+								Standar Waktu Penyelesaian (SLA) per Kategori
+							</h2>
+							<p className="mt-0.5 text-xs text-muted-foreground">
+								Batas waktu berlaku sejak pengaduan dinyatakan valid.
+							</p>
+						</div>
+					</div>
 					<Table>
 						<TableHeader>
 							<TableRow>
-								<TableHead className="w-1/3 text-muted-foreground font-semibold text-md">
-									OPD
-								</TableHead>
-								<TableHead className="text-muted-foreground font-semibold text-md">
-									Ditangani
-								</TableHead>
-								<TableHead className="text-muted-foreground font-semibold text-md">
-									Rata-Rata Selesai
-								</TableHead>
-								<TableHead className="text-muted-foreground font-semibold text-md">
-									Tepat Waktu
-								</TableHead>
+								<TableHead>Kategori Pengaduan</TableHead>
+								<TableHead>Batas Respons</TableHead>
+								<TableHead>Target Selesai</TableHead>
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-							{kinerjaOpd.map((opd) => (
-								<TableRow key={opd.opd}>
-									<TableCell>{opd.opd}</TableCell>
-									<TableCell>{opd.ditangani}</TableCell>
-									<TableCell>{opd.rataRataSelesaiHari}</TableCell>
-									<TableCell className="grid grid-cols-[1fr_40px] items-center gap-10">
-										<Progress value={opd.tepatWaktuPersen} />
-										{opd.tepatWaktuPersen} %
+							{slaStandar.map((sla) => (
+								<TableRow key={sla.kategori}>
+									<TableCell className="font-medium text-foreground">
+										{sla.kategori}
+									</TableCell>
+									<TableCell className="font-semibold text-primary">
+										{sla.responsHari} hari kerja
+									</TableCell>
+									<TableCell className="font-semibold text-gov-emerald">
+										{sla.selesaiHari} hari kerja
 									</TableCell>
 								</TableRow>
 							))}
 						</TableBody>
 					</Table>
-				</CardContent>
-			</Card>
-			<Card className="px-8">
-				<CardTitle className="text-xl">Melewati batas SLA</CardTitle>
-				<CardDescription>
-					Pengaduan yang perlu segera ditindaklanjuti.
-				</CardDescription>
-				<CardContent className="px-0">
-					<Table className="">
-						<TableBody>
-							{cutList.map((p) => {
-								return (
-									<TableRow key={p.id}>
-										<TableCell
-											key={p.id}
-											className="p-2 border-b border-border flex justify-between items-center"
-										>
-											<div>
-												<p className="text-lg">{p.judul}</p>
-												<p className="text-muted-foreground">
-													{p.id} • {p.opd}
-												</p>
-											</div>
-											<Badge variant="destructive">
-												Terlambat {getKeterlambatan(p)} Hari
-											</Badge>
-										</TableCell>
-									</TableRow>
-								)
-							})}
-						</TableBody>
-					</Table>
+				</section>
+
+				<section className="flex flex-col justify-between rounded-2xl border border-border bg-card p-6 shadow-xs">
+					<div>
+						<div className="flex items-center justify-between gap-2">
+							<div>
+								<h2 className="text-base font-bold text-foreground">
+									Pengaduan Melewati Batas SLA
+								</h2>
+								<p className="mt-0.5 text-xs text-muted-foreground">
+									Laporan yang memerlukan eskalasi dan tindak lanjut segera.
+								</p>
+							</div>
+							<Badge variant="destructive">
+								{cutList.length} Tiket Eskalasi
+							</Badge>
+						</div>
+
+						<div className="mt-4 divide-y divide-border">
+							{cutList.map((p) => (
+								<Link
+									key={p.id}
+									href={`/petugas/verifikasi/${p.id}`}
+									className="flex items-center justify-between gap-4 py-3.5 transition-colors hover:bg-muted/40"
+								>
+									<div className="min-w-0">
+										<p className="truncate text-sm font-semibold text-foreground">
+											{p.judul}
+										</p>
+										<p className="mt-0.5 text-xs text-muted-foreground">
+											<span className="font-mono">{p.id}</span> · Kec.{' '}
+											{p.kecamatan} · {p.opd || 'Belum disposisi'}
+										</p>
+									</div>
+									<Badge variant="destructive">
+										Lewat +{getKeterlambatan(p)} Hari
+									</Badge>
+								</Link>
+							))}
+						</div>
+					</div>
+
 					<Button
-						onClick={() => tabSwitch('Log Pengaduan')}
-						variant={`outline`}
-						className={`w-full`}
+						type="button"
+						variant="outline"
+						className="mt-5 w-full"
+						onClick={() => tabSwitch('log')}
 					>
-						Lihat Semua
-						<ArrowRight />
+						Lihat Semua di Log Pengaduan
+						<ArrowRight className="size-4" aria-hidden="true" />
 					</Button>
-				</CardContent>
-			</Card>
+				</section>
+			</div>
 		</div>
 	)
 }

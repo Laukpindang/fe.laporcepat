@@ -1,8 +1,10 @@
 'use client'
 
+import { Check, Printer } from 'lucide-react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 
 const dataPengaduan = {
 	'PGD-2610-0142': {
@@ -88,7 +90,6 @@ const dataPengaduan = {
 	}
 }
 
-// Default placeholder kalau ID tidak ada di mock data
 const contohDefault = {
 	...dataPengaduan['PGD-2610-0142'],
 	judul: 'Contoh pengaduan fasilitas umum',
@@ -100,6 +101,13 @@ const contohDefault = {
 
 const urutan = ['Diterima', 'Diverifikasi', 'Diproses', 'Selesai']
 
+const stepLabels = [
+	'1. Diterima',
+	'2. Diverifikasi',
+	'3. Diproses OPD',
+	'4. Selesai'
+]
+
 const titik = {
 	Diterima: 'bg-muted-foreground',
 	Diverifikasi: 'bg-info',
@@ -108,20 +116,21 @@ const titik = {
 	Ditolak: 'bg-destructive'
 }
 
-interface InfoProps {
-	label: string
-	children: React.ReactNode
-}
-
-function Info({ label, children }: InfoProps) {
-	return (
-		<div>
-			<dt className="text-xs uppercase tracking-wider text-muted-foreground">
-				{label}
-			</dt>
-			<dd className="mt-1.5 text-sm text-foreground">{children}</dd>
-		</div>
-	)
+function statusBadgeVariant(status: string) {
+	switch (status) {
+		case 'Diterima':
+			return 'outline' as const
+		case 'Diverifikasi':
+			return 'info' as const
+		case 'Diproses':
+			return 'amber' as const
+		case 'Selesai':
+			return 'success' as const
+		case 'Ditolak':
+			return 'destructive' as const
+		default:
+			return 'default' as const
+	}
 }
 
 export default function DetailPengaduanPage() {
@@ -129,6 +138,7 @@ export default function DetailPengaduanPage() {
 	const id = decodeURIComponent(
 		Array.isArray(params?.id) ? params.id[0] : params?.id || ''
 	) as keyof typeof dataPengaduan
+	const displayId = id || 'PGD-0000-0000'
 	const p = dataPengaduan[id] ?? contohDefault
 
 	const idxAktif = urutan.indexOf(p.status)
@@ -137,222 +147,292 @@ export default function DetailPengaduanPage() {
 		Math.round((p.sla.terpakai / p.sla.batasHari) * 100)
 	)
 	const sisaHari = Math.max(0, p.sla.batasHari - p.sla.terpakai)
+	const fotoNumbers = Array.from({ length: p.foto }, (_, i) => i + 1)
 
 	return (
-		<div className="relative min-h-screen overflow-hidden px-6 pb-24 pt-28 antialiased">
-			<div
-				aria-hidden
-				className="pointer-events-none absolute inset-x-0 top-0 h-120 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,color-mix(in_oklab,var(--info)_15%,transparent),transparent_70%)]"
-			/>
-			<div className="relative mx-auto max-w-5xl">
-				<Link
-					href="/pengaduan"
-					className="text-sm text-muted-foreground transition hover:text-foreground"
-				>
-					← Pengaduan saya
+		<div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-8 lg:px-20">
+			{/* Breadcrumb */}
+			<nav
+				aria-label="Breadcrumb"
+				className="flex items-center gap-2 text-xs text-muted-foreground"
+			>
+				<Link href="/" className="hover:text-foreground">
+					Beranda
 				</Link>
+				<span aria-hidden="true">/</span>
+				<Link href="/pengaduan" className="hover:text-foreground">
+					Pengaduan Saya
+				</Link>
+				<span aria-hidden="true">/</span>
+				<span className="font-mono font-medium text-foreground">
+					{displayId}
+				</span>
+			</nav>
 
-				{/* Header */}
-				<div className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-					<div className="min-w-0">
-						<p className="font-mono text-sm text-muted-foreground">
-							{id || 'PGD-0000-0000'}
-						</p>
-						<h1 className="mt-2 text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-							{p.judul}
-						</h1>
-						<p className="mt-3 text-sm text-muted-foreground">
-							{p.kategori} · Dilaporkan {p.tanggalLapor}
-						</p>
+			{/* Header */}
+			<div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+				<div className="min-w-0">
+					<div className="flex flex-wrap items-center gap-2">
+						<span className="rounded-md bg-gov-navy px-2.5 py-1 font-mono text-xs font-bold text-white">
+							{displayId}
+						</span>
+						<Badge variant="info">Mode Anonim</Badge>
 					</div>
-					<Badge
-						variant={
-							p.status === 'Diterima'
-								? 'outline'
-								: p.status === 'Diproses'
-									? 'warning'
-									: p.status === 'Ditolak'
-										? 'destructive'
-										: p.status === 'Diverifikasi'
-											? 'default'
-											: 'success'
-						}
-					>
-						{p.status}
-					</Badge>
+					<h1 className="mt-2.5 text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
+						{p.judul}
+					</h1>
+					<p className="mt-1.5 text-xs text-muted-foreground">
+						{p.kategori} · Dilaporkan {p.tanggalLapor} WIB
+					</p>
 				</div>
 
-				{/* Stepper progres */}
-				<div className="mt-10 rounded-2xl border border-border bg-card p-6 sm:p-8">
-					<ol className="grid grid-cols-4 gap-2">
-						{urutan.map((s, i) => {
-							const lewat = p.status === 'Ditolak' ? i === 0 : i <= idxAktif
-							return (
-								<li key={s} className="relative text-center">
-									{i > 0 && (
-										<span
-											aria-hidden
-											className={`absolute right-1/2 top-3.5 h-px w-full ${lewat ? 'bg-foreground/60' : 'bg-border'}`}
-										/>
-									)}
+				<div className="flex shrink-0 flex-wrap items-center gap-2.5">
+					<Badge variant={statusBadgeVariant(p.status)}>
+						{p.status === 'Diproses' ? 'Sedang Diproses' : p.status}
+					</Badge>
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						onClick={() => window.print()}
+					>
+						<Printer className="size-3.5" aria-hidden="true" />
+						Unduh Bukti PDF
+					</Button>
+				</div>
+			</div>
+
+			{/* 4-Step Horizontal Progress Stepper */}
+			<div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-xs">
+				<ol className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+					{urutan.map((s, i) => {
+						const timelineEntry = p.timeline.find((t) => t.status === s)
+						const completed =
+							p.status === 'Ditolak'
+								? i === 0
+								: p.status === 'Selesai'
+									? i <= idxAktif
+									: i < idxAktif
+						const current = p.status !== 'Selesai' && i === idxAktif
+
+						return (
+							<li key={s} className="relative flex flex-col items-start gap-2">
+								<div className="flex w-full items-center gap-2">
 									<span
-										className={`relative mx-auto flex h-7 w-7 items-center justify-center rounded-full border text-xs ${
-											lewat
-												? 'border-foreground bg-foreground text-background'
-												: 'border-border bg-card text-muted-foreground'
+										className={`flex size-7 shrink-0 items-center justify-center rounded-full border text-xs font-bold ${
+											completed
+												? 'border-gov-emerald bg-gov-emerald text-white'
+												: current
+													? 'border-primary bg-primary text-white ring-4 ring-primary/15'
+													: 'border-border bg-muted text-muted-foreground'
 										}`}
 									>
-										{lewat ? (
-											<svg
-												viewBox="0 0 20 20"
-												className="h-4 w-4"
-												fill="none"
-												stroke="currentColor"
-												strokeWidth="2.5"
-												strokeLinecap="round"
-												strokeLinejoin="round"
-											>
-												<title>Lewat</title>
-												<path d="M4 10.5l4 4 8-9" />
-											</svg>
+										{completed ? (
+											<Check className="size-4" aria-hidden="true" />
 										) : (
 											i + 1
 										)}
 									</span>
+									{i < urutan.length - 1 && (
+										<span
+											aria-hidden="true"
+											className={`hidden h-0.5 flex-1 sm:block ${
+												completed ? 'bg-gov-emerald' : 'bg-border'
+											}`}
+										/>
+									)}
+								</div>
+								<div>
 									<p
-										className={`mt-3 text-xs sm:text-sm ${lewat ? 'text-foreground' : 'text-muted-foreground'}`}
+										className={`text-xs font-bold ${
+											completed || current
+												? 'text-foreground'
+												: 'text-muted-foreground'
+										}`}
 									>
-										{s}
+										{stepLabels[i]}
 									</p>
-								</li>
-							)
-						})}
-					</ol>
-				</div>
-
-				<div className="mt-6 grid gap-6 lg:grid-cols-[1.6fr_1fr]">
-					{/* Kolom kiri */}
-					<div className="space-y-6">
-						{/* Uraian */}
-						<section className="rounded-2xl border border-border bg-card p-6 sm:p-8">
-							<h2 className="text-lg font-medium">Uraian pengaduan</h2>
-							<p className="mt-4 leading-relaxed text-muted-foreground">
-								{p.uraian}
-							</p>
-							<dl className="mt-8 grid gap-6 border-t border-border pt-6 sm:grid-cols-2">
-								<Info label="Tanggal kejadian">{p.tanggalKejadian}</Info>
-								<Info label="Kecamatan">{p.kecamatan}</Info>
-								<Info label="Desa / Kelurahan">{p.desa}</Info>
-								<Info label="Alamat">{p.alamat}</Info>
-							</dl>
-						</section>
-
-						{/* Foto */}
-						<section className="rounded-2xl border border-border bg-card p-6 sm:p-8">
-							<h2 className="text-lg font-medium">Foto bukti</h2>
-							<div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
-								{Array.from({ length: p.foto }).map((_, i) => (
-									<div
-										// biome-ignore lint/suspicious/noArrayIndexKey: Fix when backend is ready
-										key={i}
-										className="flex aspect-4/3 items-center justify-center rounded-xl border border-border bg-linear-to-br from-muted to-muted/40 text-xs text-muted-foreground"
-									>
-										Foto {i + 1}
-									</div>
-								))}
-							</div>
-						</section>
-
-						{/* Tanggapan */}
-						<section className="rounded-2xl border border-border bg-card p-6 sm:p-8">
-							<h2 className="text-lg font-medium">Tanggapan petugas</h2>
-							{p.tanggapan ? (
-								<div className="mt-5 rounded-xl border border-border bg-muted/40 p-5">
-									<div className="flex items-center justify-between gap-4 text-xs text-muted-foreground">
-										<span className="font-medium text-foreground">
-											{p.tanggapan.petugas}
-										</span>
-										<span>{p.tanggapan.waktu}</span>
-									</div>
-									<p className="mt-3 leading-relaxed text-foreground/90">
-										{p.tanggapan.isi}
+									<p className="mt-0.5 text-[11px] text-muted-foreground">
+										{timelineEntry
+											? timelineEntry.waktu
+											: current
+												? 'Sedang berjalan'
+												: 'Menunggu'}
 									</p>
 								</div>
-							) : (
-								<p className="mt-4 text-sm text-muted-foreground">
-									Belum ada tanggapan. Petugas akan menanggapi setelah
-									verifikasi selesai.
-								</p>
-							)}
-						</section>
-					</div>
+							</li>
+						)
+					})}
+				</ol>
+			</div>
 
-					{/* Kolom kanan */}
-					<div className="space-y-6">
-						{/* SLA */}
-						<section className="rounded-2xl border border-border bg-card p-6">
-							<h2 className="text-lg font-medium">Batas waktu (SLA)</h2>
-							{p.status === 'Selesai' ? (
-								<p className="mt-4 text-sm text-success">
-									Diselesaikan dalam {p.sla.terpakai} dari {p.sla.batasHari}{' '}
-									hari.
-								</p>
-							) : (
-								<>
-									<div className="mt-5 h-2 overflow-hidden rounded-full bg-muted">
-										<div
-											className={`h-full rounded-full ${persenSla >= 80 ? 'bg-warning' : 'bg-foreground'}`}
-											style={{ width: `${persenSla}%` }}
-										/>
-									</div>
-									<div className="mt-3 flex justify-between text-xs text-muted-foreground">
-										<span>Hari ke-{p.sla.terpakai}</span>
-										<span>Batas {p.sla.batasHari} hari</span>
-									</div>
-									<p className="mt-4 text-sm text-foreground">
-										Sisa waktu {sisaHari} hari.
-									</p>
-								</>
-							)}
-							<p className="mt-4 border-t border-border pt-4 text-xs text-muted-foreground">
-								Instansi penanggung jawab:{' '}
-								<span className="text-foreground">{p.opd}</span>
+			{/* 2-Column Content Split */}
+			<div className="mt-6 grid items-start gap-6 lg:grid-cols-[1.55fr_1fr]">
+				{/* Left Column */}
+				<div className="space-y-6">
+					{/* Uraian Pengaduan */}
+					<section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+						<h2 className="text-base font-bold text-foreground">
+							Uraian Pengaduan
+						</h2>
+						<p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+							{p.uraian}
+						</p>
+
+						<dl className="mt-6 grid gap-5 border-t border-border pt-5 sm:grid-cols-2">
+							<div>
+								<dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+									TANGGAL KEJADIAN
+								</dt>
+								<dd className="mt-1 text-sm font-semibold text-foreground">
+									{p.tanggalKejadian}
+								</dd>
+							</div>
+							<div>
+								<dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+									KECAMATAN
+								</dt>
+								<dd className="mt-1 text-sm font-semibold text-foreground">
+									{p.kecamatan}
+								</dd>
+							</div>
+							<div>
+								<dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+									DESA / KELURAHAN
+								</dt>
+								<dd className="mt-1 text-sm font-semibold text-foreground">
+									{p.desa}
+								</dd>
+							</div>
+							<div>
+								<dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+									ALAMAT LENGKAP
+								</dt>
+								<dd className="mt-1 text-sm font-semibold text-foreground">
+									{p.alamat}
+								</dd>
+							</div>
+						</dl>
+					</section>
+
+					{/* Foto Bukti Lampiran */}
+					<section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+						<h2 className="text-base font-bold text-foreground">
+							Foto Bukti Lampiran ({p.foto} Foto)
+						</h2>
+						<div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+							{fotoNumbers.map((num) => (
+								<div
+									key={`foto-bukti-${num}`}
+									className="flex aspect-4/3 flex-col items-start justify-end rounded-xl border border-border bg-gov-navy p-3 text-white"
+								>
+									<span className="font-mono text-[11px] text-slate-300">
+										foto_bukti_{num}.jpg
+									</span>
+								</div>
+							))}
+						</div>
+					</section>
+
+					{/* Tanggapan Resmi Petugas */}
+					{p.tanggapan ? (
+						<section className="rounded-2xl border border-blue-200 bg-blue-50/70 p-6 dark:border-blue-900/60 dark:bg-blue-950/30">
+							<p className="text-[11px] font-bold uppercase tracking-wider text-primary">
+								TANGGAPAN RESMI {p.tanggapan.petugas} · {p.tanggapan.waktu} WIB
+							</p>
+							<p className="mt-2.5 text-sm leading-relaxed text-foreground">
+								{p.tanggapan.isi}
 							</p>
 						</section>
+					) : (
+						<section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+							<h2 className="text-base font-bold text-foreground">
+								Tanggapan Petugas
+							</h2>
+							<p className="mt-2 text-sm text-muted-foreground">
+								Belum ada tanggapan. Petugas akan menanggapi setelah verifikasi
+								selesai.
+							</p>
+						</section>
+					)}
+				</div>
 
-						{/* Timeline */}
-						<section className="rounded-2xl border border-border bg-card p-6">
-							<h2 className="text-lg font-medium">Riwayat status</h2>
-							<ol className="mt-6">
-								{[...p.timeline].reverse().map((t, i, arr) => (
-									<li
-										key={t.status + t.waktu}
-										className="relative pb-7 pl-7 last:pb-0"
-									>
-										{i < arr.length - 1 && (
-											<span
-												aria-hidden
-												className="absolute left-1.25 top-3 h-full w-px bg-border"
-											/>
-										)}
+				{/* Right Column */}
+				<div className="space-y-6">
+					{/* OPD & SLA Card */}
+					<section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+						<p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+							OPD PENANGGUNG JAWAB
+						</p>
+						<h2 className="mt-1.5 text-base font-bold text-foreground">
+							{p.opd} Kab. Bandung
+						</h2>
+
+						{p.status === 'Selesai' ? (
+							<p className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
+								Diselesaikan dalam {p.sla.terpakai} dari {p.sla.batasHari} hari
+								kerja.
+							</p>
+						) : (
+							<>
+								<div className="mt-5 flex items-center justify-between text-xs">
+									<span className="text-muted-foreground">Sisa Waktu SLA</span>
+									<span className="font-bold text-gov-amber">
+										{sisaHari} hari lagi ({p.sla.terpakai}/{p.sla.batasHari}{' '}
+										hari)
+									</span>
+								</div>
+								<div className="mt-2.5 h-2 overflow-hidden rounded-full bg-muted">
+									<div
+										className={`h-full rounded-full ${
+											persenSla >= 70 ? 'bg-gov-amber' : 'bg-primary'
+										}`}
+										style={{ width: `${persenSla}%` }}
+									/>
+								</div>
+								<p className="mt-3 text-[11px] text-muted-foreground">
+									Terpantau otomatis oleh Diskominfo Kab. Bandung
+								</p>
+							</>
+						)}
+					</section>
+
+					{/* Linimasa Status Penanganan */}
+					<section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
+						<h2 className="text-base font-bold text-foreground">
+							Linimasa Status Penanganan
+						</h2>
+						<ol className="mt-5">
+							{[...p.timeline].reverse().map((t, i, arr) => (
+								<li
+									key={t.status + t.waktu}
+									className="relative pb-6 pl-6 last:pb-0"
+								>
+									{i < arr.length - 1 && (
 										<span
-											aria-hidden
-											className={`absolute left-0 top-1.5 h-2.75 w-2.75 rounded-full ${titik[t.status as keyof typeof titik]}`}
+											aria-hidden="true"
+											className="absolute top-3 left-1 h-full w-px bg-border"
 										/>
-										<p className="text-sm font-medium text-foreground">
+									)}
+									<span
+										aria-hidden="true"
+										className={`absolute top-1.5 left-0 size-2.5 rounded-full ${titik[t.status as keyof typeof titik]}`}
+									/>
+									<div className="flex flex-wrap items-center justify-between gap-2">
+										<p className="text-xs font-bold text-foreground">
 											{t.status}
 										</p>
-										<p className="mt-0.5 text-xs text-muted-foreground">
+										<p className="text-[11px] text-muted-foreground">
 											{t.waktu}
 										</p>
-										<p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-											{t.catatan}
-										</p>
-									</li>
-								))}
-							</ol>
-						</section>
-					</div>
+									</div>
+									<p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+										{t.catatan}
+									</p>
+								</li>
+							))}
+						</ol>
+					</section>
 				</div>
 			</div>
 		</div>
