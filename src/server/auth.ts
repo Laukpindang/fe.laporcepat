@@ -1,6 +1,8 @@
 'use server'
 
 import { headers } from 'next/headers'
+import type { Role } from '@/generated/prisma/enums'
+
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/prisma'
 
@@ -13,7 +15,16 @@ import {
 	type TRegisterStaff
 } from '@/schemas/auth.schema'
 
-export async function registerReporter(input: TRegisterReporter) {
+type AuthOutput =
+	| {
+			success: true
+			data: { id: string; name: string; email: string; role: Role }
+	  }
+	| { success: false; error: string }
+
+export async function registerReporter(
+	input: TRegisterReporter
+): Promise<AuthOutput> {
 	const parsed = registerReporterSchema.safeParse(input)
 	if (!parsed.success) {
 		return {
@@ -163,7 +174,7 @@ export async function registerStaff(input: TRegisterStaff) {
 	}
 }
 
-export async function login(input: TLogin) {
+export async function login(input: TLogin): Promise<AuthOutput> {
 	const parsed = loginSchema.safeParse(input)
 	if (!parsed.success) {
 		return {
