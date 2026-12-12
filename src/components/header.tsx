@@ -1,8 +1,9 @@
 'use client'
 
+import { Menu, X } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { GovBrandLockup } from './gov-emblem'
 import { ThemeToggle } from './theme-toggle'
@@ -24,6 +25,11 @@ function HeaderInner() {
 	const router = useRouter()
 	const [logged, setLogged] = useState(false)
 	const [role, setRole] = useState<AuthRole | null>(null)
+	const [drawerOpen, setDrawerOpen] = useState(false)
+
+	const drawerRef = useRef<HTMLDialogElement>(null)
+	const scrollerRef = useRef<HTMLDivElement>(null)
+	const sheetRef = useRef<HTMLElement>(null)
 
 	useEffect(() => {
 		const syncAuth = () => {
@@ -96,10 +102,168 @@ function HeaderInner() {
 			? 'border-b-2 border-primary pb-1 text-primary font-semibold'
 			: 'pb-1 text-muted-foreground transition-colors hover:text-foreground'
 
+	const mobileNavLinkClass = (active: boolean) =>
+		`flex items-center justify-between rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors ${
+			active
+				? 'bg-gov-tint-blue text-gov-tint-blue-fg font-semibold dark:bg-blue-950/70 dark:text-blue-200'
+				: 'text-foreground hover:bg-muted'
+		}`
+
+	const openDrawer = useCallback(async () => {
+		const drawer = drawerRef.current
+		const scroller = scrollerRef.current
+		if (!drawer || !scroller) return
+		if (!drawer.open) {
+			drawer.showModal()
+		}
+		scroller.scrollTo({ left: scroller.offsetWidth, behavior: 'instant' })
+		await new Promise((r) =>
+			requestAnimationFrame(() => requestAnimationFrame(r))
+		)
+		scroller.scrollTo({ left: 0, behavior: 'auto' })
+	}, [])
+
+	const closeDrawer = useCallback(() => {
+		const drawer = drawerRef.current
+		const scroller = scrollerRef.current
+		if (!drawer || !scroller || !drawer.open) return
+		scroller.scrollTo({ left: scroller.offsetWidth, behavior: 'auto' })
+	}, [])
+
+	useEffect(() => {
+		const drawer = drawerRef.current
+		const scroller = scrollerRef.current
+		const sheet = sheetRef.current
+		if (!drawer || !scroller || !sheet) return
+
+		const visibleThreshold = 1 / Math.max(window.innerWidth, 320)
+		const observer = new IntersectionObserver(
+			(entries) => {
+				const entry = entries.at(-1)
+				if (!entry) return
+				if (entry.intersectionRatio < visibleThreshold) {
+					if (drawer.open) drawer.close()
+					setDrawerOpen(false)
+				} else if (entry.intersectionRatio >= 0.99) {
+					setDrawerOpen(true)
+				}
+			},
+			{ root: drawer, threshold: [visibleThreshold, 0.99] }
+		)
+		observer.observe(sheet)
+
+		const onScroll = !CSS.supports('animation-timeline: scroll()')
+			? () => {
+					const w = sheet.offsetWidth || 1
+					const ratio = Math.max(0, Math.min(1, 1 - scroller.scrollLeft / w))
+					drawer.style.setProperty('--drawer-backdrop', String(ratio))
+				}
+			: null
+		if (onScroll) {
+			scroller.addEventListener('scroll', onScroll, { passive: true })
+		}
+
+		return () => {
+			observer.disconnect()
+			if (onScroll) {
+				scroller.removeEventListener('scroll', onScroll)
+			}
+		}
+	}, [])
+
+	useEffect(() => {
+		if (Boolean(pathname) || Boolean(tab)) {
+			closeDrawer()
+		}
+	}, [pathname, tab, closeDrawer])
+
+	const navItems = showPetugasChrome
+		? [
+				{
+					href: '/petugas?tab=verifikasi',
+					label: 'Verifikasi',
+					active:
+						pathname.startsWith('/petugas/verifikasi') ||
+						(pathname === '/petugas' && (!tab || tab === 'verifikasi'))
+				},
+				{
+					href: '/petugas?tab=sla',
+					label: 'Monitoring SLA',
+					active: tab === 'sla'
+				},
+				{
+					href: '/petugas?tab=log',
+					label: 'Log Pengaduan',
+					active: tab === 'log'
+				}
+			]
+		: showAdminChrome
+			? [
+					{
+						href: '/admin?tab=dashboard',
+						label: 'Dashboard',
+						active: !tab || tab === 'dashboard'
+					},
+					{
+						href: '/admin?tab=pengguna',
+						label: 'Manajemen Pengguna',
+						active: tab === 'pengguna'
+					}
+				]
+			: isPetugasSession
+				? [
+						{ href: '/', label: 'Beranda', active: pathname === '/' },
+						{
+							href: '/petugas',
+							label: 'Portal Petugas',
+							active: isPetugasRoute
+						},
+						{ href: '/#lacak', label: 'Lacak Pengaduan', active: false }
+					]
+				: isAdminSession
+					? [
+							{ href: '/', label: 'Beranda', active: pathname === '/' },
+							{ href: '/admin', label: 'Portal Admin', active: isAdminRoute },
+							{ href: '/#lacak', label: 'Lacak Pengaduan', active: false }
+						]
+					: isCitizenSession
+						? [
+								{ href: '/', label: 'Beranda', active: pathname === '/' },
+								{
+									href: '/pengaduan',
+									label: 'Pengaduan Saya',
+									active:
+										pathname === '/pengaduan' ||
+										(pathname.startsWith('/pengaduan/') &&
+											pathname !== '/pengaduan/baru')
+								},
+								{
+									href: '/pengaduan/baru',
+									label: 'Buat Pengaduan',
+									active: pathname === '/pengaduan/baru'
+								},
+								{ href: '/#lacak', label: 'Lacak Tiket', active: false }
+							]
+						: [
+								{ href: '/', label: 'Beranda', active: pathname === '/' },
+								{ href: '/#alur', label: 'Alur Pengaduan', active: false },
+								{ href: '/#lacak', label: 'Lacak Pengaduan', active: false },
+								{
+									href: '/#kategori',
+									label: 'Transparansi SLA',
+									active: false
+								},
+								{
+									href: '/#informasi-publik',
+									label: 'PPID & Regulasi',
+									active: false
+								}
+							]
+
 	return (
 		<>
-			<div className="w-full bg-gov-navy text-[11px] text-slate-200">
-				<div className="mx-auto flex h-10 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-8 lg:px-20">
+			<div className="w-full bg-gov-navy pt-[env(safe-area-inset-top,0px)] text-[11px] text-slate-200">
+				<div className="mx-auto flex min-h-10 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-8 lg:px-20">
 					<div className="flex min-w-0 items-center gap-2">
 						<span
 							aria-hidden="true"
@@ -132,179 +296,31 @@ function HeaderInner() {
 
 			{!isAuthRoute && (
 				<header className="sticky top-0 z-40 border-b border-border bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/85">
-					<div className="mx-auto flex min-h-20 max-w-[1440px] flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-8 lg:px-20">
+					<div className="mx-auto flex min-h-16 max-w-[1440px] items-center justify-between gap-3 px-4 py-2.5 sm:min-h-20 sm:px-8 lg:px-20">
 						<Link
 							href={brandHref}
-							className="rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+							className="min-w-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
 						>
 							<GovBrandLockup subtitle={brandSubtitle} />
 						</Link>
 
 						<nav
 							aria-label="Navigasi utama"
-							className="flex flex-wrap items-center gap-4 text-sm font-medium sm:gap-6"
+							className="hidden items-center gap-6 text-sm font-medium lg:flex"
 						>
-							{showPetugasChrome ? (
-								<>
-									<Link
-										href="/petugas?tab=verifikasi"
-										aria-current={
-											pathname.startsWith('/petugas/verifikasi') ||
-											(pathname === '/petugas' &&
-												(!tab || tab === 'verifikasi'))
-												? 'page'
-												: undefined
-										}
-										className={navLinkClass(
-											pathname.startsWith('/petugas/verifikasi') ||
-												(pathname === '/petugas' &&
-													(!tab || tab === 'verifikasi'))
-										)}
-									>
-										Verifikasi
-									</Link>
-									<Link
-										href="/petugas?tab=sla"
-										aria-current={tab === 'sla' ? 'page' : undefined}
-										className={navLinkClass(tab === 'sla')}
-									>
-										Monitoring SLA
-									</Link>
-									<Link
-										href="/petugas?tab=log"
-										aria-current={tab === 'log' ? 'page' : undefined}
-										className={navLinkClass(tab === 'log')}
-									>
-										Log Pengaduan
-									</Link>
-								</>
-							) : showAdminChrome ? (
-								<>
-									<Link
-										href="/admin?tab=dashboard"
-										aria-current={
-											!tab || tab === 'dashboard' ? 'page' : undefined
-										}
-										className={navLinkClass(!tab || tab === 'dashboard')}
-									>
-										Dashboard
-									</Link>
-									<Link
-										href="/admin?tab=pengguna"
-										aria-current={tab === 'pengguna' ? 'page' : undefined}
-										className={navLinkClass(tab === 'pengguna')}
-									>
-										Manajemen Pengguna
-									</Link>
-								</>
-							) : isPetugasSession ? (
-								<>
-									<Link
-										href="/"
-										aria-current={pathname === '/' ? 'page' : undefined}
-										className={navLinkClass(pathname === '/')}
-									>
-										Beranda
-									</Link>
-									<Link
-										href="/petugas"
-										aria-current={isPetugasRoute ? 'page' : undefined}
-										className={navLinkClass(isPetugasRoute)}
-									>
-										Portal Petugas
-									</Link>
-									<Link href="/#lacak" className={navLinkClass(false)}>
-										Lacak Pengaduan
-									</Link>
-								</>
-							) : isAdminSession ? (
-								<>
-									<Link
-										href="/"
-										aria-current={pathname === '/' ? 'page' : undefined}
-										className={navLinkClass(pathname === '/')}
-									>
-										Beranda
-									</Link>
-									<Link
-										href="/admin"
-										aria-current={isAdminRoute ? 'page' : undefined}
-										className={navLinkClass(isAdminRoute)}
-									>
-										Portal Admin
-									</Link>
-									<Link href="/#lacak" className={navLinkClass(false)}>
-										Lacak Pengaduan
-									</Link>
-								</>
-							) : isCitizenSession ? (
-								<>
-									<Link
-										href="/"
-										aria-current={pathname === '/' ? 'page' : undefined}
-										className={navLinkClass(pathname === '/')}
-									>
-										Beranda
-									</Link>
-									<Link
-										href="/pengaduan"
-										aria-current={
-											pathname === '/pengaduan' ||
-											(pathname.startsWith('/pengaduan/') &&
-												pathname !== '/pengaduan/baru')
-												? 'page'
-												: undefined
-										}
-										className={navLinkClass(
-											pathname === '/pengaduan' ||
-												(pathname.startsWith('/pengaduan/') &&
-													pathname !== '/pengaduan/baru')
-										)}
-									>
-										Pengaduan Saya
-									</Link>
-									<Link
-										href="/pengaduan/baru"
-										aria-current={
-											pathname === '/pengaduan/baru' ? 'page' : undefined
-										}
-										className={navLinkClass(pathname === '/pengaduan/baru')}
-									>
-										Buat Pengaduan
-									</Link>
-									<Link href="/#lacak" className={navLinkClass(false)}>
-										Lacak Tiket
-									</Link>
-								</>
-							) : (
-								<>
-									<Link
-										href="/"
-										aria-current={pathname === '/' ? 'page' : undefined}
-										className={navLinkClass(pathname === '/')}
-									>
-										Beranda
-									</Link>
-									<Link href="/#alur" className={navLinkClass(false)}>
-										Alur Pengaduan
-									</Link>
-									<Link href="/#lacak" className={navLinkClass(false)}>
-										Lacak Pengaduan
-									</Link>
-									<Link href="/#kategori" className={navLinkClass(false)}>
-										Transparansi SLA
-									</Link>
-									<Link
-										href="/#informasi-publik"
-										className={navLinkClass(false)}
-									>
-										PPID &amp; Regulasi
-									</Link>
-								</>
-							)}
+							{navItems.map((item) => (
+								<Link
+									key={item.href}
+									href={item.href}
+									aria-current={item.active ? 'page' : undefined}
+									className={navLinkClass(item.active)}
+								>
+									{item.label}
+								</Link>
+							))}
 						</nav>
 
-						<div className="flex items-center gap-2.5">
+						<div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
 							{isPetugasSession ? (
 								<>
 									<Link
@@ -321,6 +337,7 @@ function HeaderInner() {
 										size="sm"
 										type="button"
 										onClick={handleLogout}
+										className="hidden lg:inline-flex"
 									>
 										Keluar
 									</Button>
@@ -341,6 +358,7 @@ function HeaderInner() {
 										size="sm"
 										type="button"
 										onClick={handleLogout}
+										className="hidden lg:inline-flex"
 									>
 										Keluar
 									</Button>
@@ -349,24 +367,25 @@ function HeaderInner() {
 								<>
 									<Link
 										href="/profil"
-										className="inline-flex items-center gap-2 rounded-full border border-border bg-secondary/60 py-1 pr-3 pl-1 text-xs font-medium text-foreground transition-colors hover:bg-secondary"
+										className="hidden items-center gap-2 rounded-full border border-border bg-secondary/60 py-1 pr-3 pl-1 text-xs font-medium text-foreground transition-colors hover:bg-secondary sm:inline-flex"
 									>
 										<span className="flex size-7 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
 											TS
 										</span>
-										<span className="hidden sm:inline">Tatang S.</span>
+										<span>Tatang S.</span>
 									</Link>
 									<Button
 										variant="outline"
 										size="sm"
 										type="button"
 										onClick={handleLogout}
+										className="hidden lg:inline-flex"
 									>
 										Keluar
 									</Button>
 								</>
 							) : (
-								<>
+								<div className="hidden items-center gap-2 sm:flex">
 									<Link
 										href="/login"
 										className={buttonVariants({ variant: 'outline', size: 'sm' })}
@@ -379,12 +398,170 @@ function HeaderInner() {
 									>
 										Daftar
 									</Link>
-								</>
+								</div>
 							)}
 							<ThemeToggle />
+							<Button
+								type="button"
+								variant="outline"
+								size="icon"
+								aria-label="Buka menu navigasi"
+								aria-expanded={drawerOpen}
+								aria-controls="mobile-nav-drawer"
+								onClick={openDrawer}
+								className="lg:hidden"
+							>
+								<Menu className="size-4" aria-hidden="true" />
+							</Button>
 						</div>
 					</div>
 				</header>
+			)}
+
+			{!isAuthRoute && (
+				<dialog
+					ref={drawerRef}
+					id="mobile-nav-drawer"
+					aria-label="Menu navigasi mobile"
+					className="mobile-drawer"
+					onClick={(e) => {
+						if (sheetRef.current && !sheetRef.current.contains(e.target as Node)) {
+							closeDrawer()
+						}
+					}}
+					onKeyDown={(e) => {
+						if (e.key === 'Escape') {
+							e.preventDefault()
+							closeDrawer()
+						}
+					}}
+					onCancel={(e) => {
+						if (e.cancelable) {
+							e.preventDefault()
+							closeDrawer()
+						}
+					}}
+				>
+					<div ref={scrollerRef} className="mobile-drawer-scroller">
+						<nav
+							ref={sheetRef}
+							aria-label="Navigasi mobile"
+							className="mobile-drawer-sheet border-r border-border bg-card text-foreground shadow-2xl"
+						>
+							<div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3.5">
+								<Link href={brandHref} onClick={closeDrawer}>
+									<GovBrandLockup subtitle={brandSubtitle} />
+								</Link>
+								<Button
+									type="button"
+									variant="ghost"
+									size="icon"
+									aria-label="Tutup menu navigasi"
+									autoFocus
+									onClick={closeDrawer}
+								>
+									<X className="size-4" aria-hidden="true" />
+								</Button>
+							</div>
+
+							<div className="flex flex-col gap-1.5 px-3 py-4">
+								{navItems.map((item) => (
+									<Link
+										key={`mobile-${item.href}`}
+										href={item.href}
+										aria-current={item.active ? 'page' : undefined}
+										onClick={closeDrawer}
+										className={mobileNavLinkClass(item.active)}
+									>
+										<span>{item.label}</span>
+									</Link>
+								))}
+							</div>
+
+							<div className="space-y-3 border-t border-border p-4">
+								{logged ? (
+									<>
+										<Link
+											href={
+												isPetugasSession
+													? '/petugas'
+													: isAdminSession
+														? '/admin'
+														: '/profil'
+											}
+											onClick={closeDrawer}
+											className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-3 text-xs font-semibold text-foreground"
+										>
+											<span className="flex size-8 items-center justify-center rounded-full bg-gov-navy text-xs font-bold text-white">
+												{isPetugasSession ? 'PV' : isAdminSession ? 'AD' : 'TS'}
+											</span>
+											<div className="min-w-0">
+												<p className="truncate font-bold">
+													{isPetugasSession
+														? 'Budi Santoso'
+														: isAdminSession
+															? 'Hendra Gunawan'
+															: 'Tatang Sudrajat'}
+												</p>
+												<p className="text-[11px] font-normal text-muted-foreground">
+													{isPetugasSession
+														? 'Petugas Verifikator'
+														: isAdminSession
+															? 'Administrator Sistem'
+															: 'Warga Terverifikasi'}
+												</p>
+											</div>
+										</Link>
+										<Button
+											type="button"
+											variant="outline"
+											className="w-full justify-center"
+											onClick={() => {
+												closeDrawer()
+												handleLogout()
+											}}
+										>
+											Keluar dari Akun
+										</Button>
+									</>
+								) : (
+									<div className="grid grid-cols-2 gap-2.5">
+										<Link
+											href="/login"
+											onClick={closeDrawer}
+											className={buttonVariants({
+												variant: 'outline',
+												className: 'w-full justify-center'
+											})}
+										>
+											Masuk
+										</Link>
+										<Link
+											href="/register"
+											onClick={closeDrawer}
+											className={buttonVariants({
+												variant: 'default',
+												className: 'w-full justify-center'
+											})}
+										>
+											Daftar
+										</Link>
+									</div>
+								)}
+								<a
+									href="tel:112"
+									className={buttonVariants({
+										variant: 'navy',
+										size: 'sm',
+										className: 'w-full justify-center'
+									})}
+								>
+									Bandung Siaga · Darurat 112
+								</a>
+							</div>
+						</nav>
+					</div>
+				</dialog>
 			)}
 		</>
 	)

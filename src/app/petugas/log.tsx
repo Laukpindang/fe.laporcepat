@@ -218,7 +218,7 @@ export default function Log() {
 								setPage(1)
 							}}
 						>
-							<SelectTrigger className="h-9 w-40 bg-background">
+							<SelectTrigger className="h-9 w-full bg-background sm:w-40">
 								<SelectValue placeholder="Status" />
 							</SelectTrigger>
 							<SelectContent>
@@ -240,7 +240,7 @@ export default function Log() {
 								setPage(1)
 							}}
 						>
-							<SelectTrigger className="h-9 w-44 bg-background">
+							<SelectTrigger className="h-9 w-full bg-background sm:w-44">
 								<SelectValue placeholder="Kategori" />
 							</SelectTrigger>
 							<SelectContent>
@@ -262,7 +262,7 @@ export default function Log() {
 								setPage(1)
 							}}
 						>
-							<SelectTrigger className="h-9 w-44 bg-background">
+							<SelectTrigger className="h-9 w-full bg-background sm:w-44">
 								<SelectValue placeholder="Kecamatan" />
 							</SelectTrigger>
 							<SelectContent>
@@ -292,7 +292,7 @@ export default function Log() {
 					</div>
 				</div>
 
-				<Table>
+				<Table responsive ariaLabel="Log audit pengaduan">
 					<TableHeader>
 						<TableRow>
 							<TableHead>ID &amp; Waktu Masuk</TableHead>
@@ -306,7 +306,7 @@ export default function Log() {
 					<TableBody>
 						{activePageDatas.map((pengaduan) => (
 							<TableRow key={pengaduan.tiket}>
-								<TableCell className="align-top">
+								<TableCell data-label="ID Tiket" className="align-top">
 									<p className="font-mono text-xs font-bold text-foreground">
 										{pengaduan.tiket}
 									</p>
@@ -314,7 +314,10 @@ export default function Log() {
 										{formatTanggal(pengaduan.tanggal)}
 									</p>
 								</TableCell>
-								<TableCell className="max-w-md whitespace-normal align-top">
+								<TableCell
+									data-label="Pengaduan"
+									className="max-w-md whitespace-normal align-top"
+								>
 									<p className="font-semibold text-foreground">
 										{pengaduan.judul}
 									</p>
@@ -322,18 +325,24 @@ export default function Log() {
 										{pengaduan.kategori} · Kec. {pengaduan.kecamatan}
 									</p>
 								</TableCell>
-								<TableCell className="text-xs text-foreground">
+								<TableCell
+									data-label="Pelapor"
+									className="text-xs text-foreground"
+								>
 									{pengaduan.pelapor}
 								</TableCell>
-								<TableCell className="text-xs font-medium text-muted-foreground">
+								<TableCell
+									data-label="OPD Disposisi"
+									className="text-xs font-medium text-muted-foreground"
+								>
 									{pengaduan.opd ?? 'Menunggu Disposisi'}
 								</TableCell>
-								<TableCell>
+								<TableCell data-label="Status Akhir">
 									<Badge variant={statusBadgeVariant(pengaduan.status)}>
 										{pengaduan.status}
 									</Badge>
 								</TableCell>
-								<TableCell className="text-right">
+								<TableCell data-label="Log Audit" className="sm:text-right">
 									<Link
 										href={`/petugas/verifikasi/${pengaduan.tiket}`}
 										className="text-xs font-semibold text-primary hover:underline"

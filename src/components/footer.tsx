@@ -162,7 +162,7 @@ export default function Footer() {
 					</div>
 
 					<div className="border-t border-white/10">
-						<div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-2 px-4 py-4 text-center text-xs text-slate-400 sm:flex-row sm:px-8 sm:text-left lg:px-20">
+						<div className="mx-auto flex max-w-[1440px] flex-col items-center justify-between gap-2 px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-center text-xs text-slate-400 sm:flex-row sm:px-8 sm:text-left lg:px-20">
 							<p>
 								© 2026 Pemerintah Kabupaten Bandung · Diskominfo Kabupaten
 								Bandung.
@@ -200,7 +200,7 @@ export default function Footer() {
 
 	return (
 		<footer className="w-full border-t border-white/10 bg-gov-navy-deep text-slate-300">
-			<div className="mx-auto flex min-h-14 max-w-[1440px] flex-col items-center justify-between gap-2 px-4 py-3 text-center text-xs sm:flex-row sm:px-8 sm:text-left lg:px-20">
+			<div className="mx-auto flex min-h-14 max-w-[1440px] flex-col items-center justify-between gap-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-xs sm:flex-row sm:px-8 sm:text-left lg:px-20">
 				<p>{leftText}</p>
 				<p className="text-slate-400">{rightText}</p>
 			</div>

@@ -132,7 +132,7 @@ export default function AdminDashboard() {
 								}
 							}}
 						>
-							<SelectTrigger className="h-9 w-52 bg-card">
+							<SelectTrigger className="h-9 w-full bg-card sm:w-52">
 								<SelectValue placeholder="Pilih periode" />
 							</SelectTrigger>
 							<SelectContent>
@@ -154,7 +154,7 @@ export default function AdminDashboard() {
 			</div>
 
 			{/* 4 Executive KPI Cards */}
-			<div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				{dashboardRingkasan.map((s) => {
 					const badge = kpiBadgeMeta(s)
 					const valueColor =
@@ -289,7 +289,7 @@ export default function AdminDashboard() {
 						{aktivitasTerbaru.map((a) => (
 							<li
 								key={a.id}
-								className="flex items-center justify-between gap-4 py-3.5 text-xs"
+								className="flex flex-col items-start justify-between gap-1.5 py-3.5 text-xs sm:flex-row sm:items-center sm:gap-4"
 							>
 								<span className="flex items-center gap-2.5">
 									<span

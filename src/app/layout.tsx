@@ -19,6 +19,9 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
+	width: 'device-width',
+	initialScale: 1,
+	viewportFit: 'cover',
 	colorScheme: 'light dark'
 }
 
@@ -29,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
 			className={`${inter.variable} ${inter.className} h-full antialiased`}
 			suppressHydrationWarning
 		>
-			<body className="min-h-full flex flex-col bg-background text-foreground">
+			<body className="min-h-dvh flex flex-col bg-background text-foreground">
 				<ThemeProvider
 					attribute="class"
 					defaultTheme="system"

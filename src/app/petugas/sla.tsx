@@ -107,7 +107,7 @@ export default function SLA({
 			</div>
 
 			{/* 4 KPI Cards */}
-			<div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				{slaRingkasan.map((s) => {
 					const badge = formatDeltaBadge(s)
 					const valueColor =
@@ -238,7 +238,7 @@ export default function SLA({
 							</p>
 						</div>
 					</div>
-					<Table>
+					<Table responsive ariaLabel="Standar SLA per kategori">
 						<TableHeader>
 							<TableRow>
 								<TableHead>Kategori Pengaduan</TableHead>
@@ -249,13 +249,22 @@ export default function SLA({
 						<TableBody>
 							{slaStandar.map((sla) => (
 								<TableRow key={sla.kategori}>
-									<TableCell className="font-medium text-foreground">
+									<TableCell
+										data-label="Kategori"
+										className="font-medium text-foreground"
+									>
 										{sla.kategori}
 									</TableCell>
-									<TableCell className="font-semibold text-primary">
+									<TableCell
+										data-label="Batas Respons"
+										className="font-semibold text-primary"
+									>
 										{sla.responsHari} hari kerja
 									</TableCell>
-									<TableCell className="font-semibold text-foreground">
+									<TableCell
+										data-label="Target Selesai"
+										className="font-semibold text-foreground"
+									>
 										{sla.selesaiHari} hari kerja
 									</TableCell>
 								</TableRow>
@@ -285,7 +294,7 @@ export default function SLA({
 								<Link
 									key={p.id}
 									href={`/petugas/verifikasi/${p.id}`}
-									className="flex items-center justify-between gap-4 py-3.5 transition-colors hover:bg-muted/40"
+									className="flex flex-col items-start justify-between gap-2 py-3.5 transition-colors hover:bg-muted/40 sm:flex-row sm:items-center sm:gap-4"
 								>
 									<div className="min-w-0">
 										<p className="truncate text-sm font-semibold text-foreground">

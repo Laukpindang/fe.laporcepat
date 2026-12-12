@@ -334,7 +334,7 @@ export default function VerifikasiDetail() {
 					</h2>
 
 					{/* Mode Toggle */}
-					<div className="mt-4 grid grid-cols-2 gap-2">
+					<div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
 						<button
 							type="button"
 							onClick={() => setDecisionTab('valid')}
@@ -354,7 +354,7 @@ export default function VerifikasiDetail() {
 							aria-pressed={decisionTab === 'tidak-valid'}
 							className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border text-xs font-bold transition-colors ${
 								decisionTab === 'tidak-valid'
-									? 'border-destructive bg-destructive/10 text-destructive'
+									? 'border-gov-navy bg-gov-navy text-white dark:border-primary dark:bg-primary'
 									: 'border-border bg-background text-muted-foreground hover:text-foreground'
 							}`}
 						>
@@ -397,7 +397,7 @@ export default function VerifikasiDetail() {
 								<p className="text-xs font-medium text-foreground">
 									Tingkat Prioritas Penanganan *
 								</p>
-								<div className="mt-2 grid grid-cols-4 gap-2">
+								<div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
 									{PRIORITAS.map((p) => {
 										const active = prioritas === p
 										return (

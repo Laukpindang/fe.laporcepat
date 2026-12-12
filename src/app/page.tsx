@@ -10,10 +10,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 
-import {
-	QuickTicketTracker,
-	RegionalMapAndFeed
-} from '@/components/home-interactive'
+import { QuickTicketTracker } from '@/components/home-interactive'
 import {
 	Accordion,
 	AccordionContent,
@@ -197,7 +194,7 @@ export default function Home() {
 	return (
 		<div className="flex flex-col">
 			{/* Band 1: Hero Banner */}
-			<section className="relative overflow-hidden bg-gradient-to-br from-[#0B2245] via-[#0F2C59] to-[#0B2245] pb-24 pt-12 text-white sm:pt-16">
+			<section className="relative overflow-hidden bg-gradient-to-br from-[#0B2245] via-[#0F2C59] to-[#0B2245] pb-16 pt-8 text-white sm:pb-24 sm:pt-16">
 				<div
 					aria-hidden="true"
 					className="pointer-events-none absolute -top-24 right-0 h-96 w-96 rounded-full bg-blue-500/20 blur-3xl"
@@ -223,7 +220,7 @@ export default function Home() {
 							Layanan Resmi Pemkab Bandung · Terintegrasi SP4N-LAPOR!
 						</span>
 
-						<h1 className="text-3xl font-bold leading-[1.14] tracking-tight sm:text-5xl">
+						<h1 className="text-[clamp(1.75rem,1.25rem+2.5vw,3rem)] font-bold leading-[1.14] tracking-tight">
 							Laporkan Fasilitas Umum Bermasalah, Pantau Hingga Tuntas.
 						</h1>
 
@@ -233,17 +230,21 @@ export default function Home() {
 							memastikan penanganan sesuai SLA.
 						</p>
 
-						<div className="flex flex-wrap items-center gap-3 pt-1">
+						<div className="flex w-full flex-col gap-3 pt-1 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
 							<Link
 								href="/pengaduan/baru"
-								className={buttonVariants({ variant: 'inverse', size: 'lg' })}
+								className={buttonVariants({
+									variant: 'inverse',
+									size: 'lg',
+									className: 'w-full justify-center sm:w-auto'
+								})}
 							>
 								Buat Pengaduan Sekarang
 								<ArrowRight className="size-4" aria-hidden="true" />
 							</Link>
 							<Link
 								href="#alur"
-								className="inline-flex h-10 items-center justify-center rounded-lg border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/20"
+								className="inline-flex h-10 w-full items-center justify-center rounded-lg border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white transition-colors hover:bg-white/20 sm:w-auto"
 							>
 								Pelajari Alur &amp; SLA
 							</Link>
@@ -306,7 +307,7 @@ export default function Home() {
 									) : (
 										<span
 											key={`digit-${index.toString()}`}
-											className="flex h-11 w-9 items-center justify-center rounded-lg border border-white/15 bg-[#091A36] text-2xl font-bold tabular-nums text-white"
+											className="flex h-9 w-7 items-center justify-center rounded-lg border border-white/15 bg-[#091A36] text-lg font-bold tabular-nums text-white sm:h-11 sm:w-9 sm:text-2xl"
 										>
 											{digit}
 										</span>
@@ -320,7 +321,7 @@ export default function Home() {
 							</p>
 						</div>
 
-						<div className="mt-5 grid grid-cols-3 gap-3">
+						<div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
 							<div className="rounded-xl border border-white/10 bg-[#091A36]/75 p-3.5">
 								<p className="text-xl font-bold text-white">91%</p>
 								<p className="mt-1 text-[11px] text-slate-300">Sesuai SLA</p>
@@ -488,11 +489,6 @@ export default function Home() {
 				</div>
 			</section>
 
-			{/* Band 4: Peta Sebaran & Feed Publik */}
-			<div className="border-y border-border bg-card/60">
-				<RegionalMapAndFeed />
-			</div>
-
 			{/* Band 5: FAQ & Helpdesk Callout */}
 			<section
 				id="faq"
@@ -592,15 +588,16 @@ export default function Home() {
 						className={buttonVariants({
 							variant: 'navy',
 							size: 'lg',
-							className: 'shrink-0'
+							className: 'w-full shrink-0 justify-center sm:w-auto'
 						})}
 					>
 						Hubungi 112 Sekarang
 					</a>
 				</div>
 
+
 				{/* UU No. 14/2008 KIP & Siaran Resmi GPR */}
-				<div>
+				{/* <div>
 					<div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
 						<div>
 							<p className="text-xs font-bold uppercase tracking-wider text-primary">
@@ -686,7 +683,7 @@ export default function Home() {
 							</ul>
 						</div>
 					</div>
-				</div>
+				</div> */}
 			</section>
 		</div>
 	)

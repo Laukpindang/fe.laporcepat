@@ -208,7 +208,7 @@ export default function Verifikasi() {
 			</div>
 
 			{/* 4 KPI Cards */}
-			<div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				{statusVerifikasi.map((kpi) => (
 					<div
 						key={kpi.label}
@@ -266,7 +266,7 @@ export default function Verifikasi() {
 								setPage(1)
 							}}
 						>
-							<SelectTrigger className="h-9 w-44 bg-background">
+							<SelectTrigger className="h-9 w-full bg-background sm:w-44">
 								<SelectValue placeholder="Filter status" />
 							</SelectTrigger>
 							<SelectContent>
@@ -288,7 +288,7 @@ export default function Verifikasi() {
 								setPage(1)
 							}}
 						>
-							<SelectTrigger className="h-9 w-48 bg-background">
+							<SelectTrigger className="h-9 w-full bg-background sm:w-48">
 								<SelectValue placeholder="Filter kategori" />
 							</SelectTrigger>
 							<SelectContent>
@@ -319,7 +319,11 @@ export default function Verifikasi() {
 				</div>
 
 				{/* Data Table */}
-				<Table id="log-pengaduan-table">
+				<Table
+					id="log-pengaduan-table"
+					responsive
+					ariaLabel="Antrean verifikasi pengaduan"
+				>
 					<TableHeader>
 						<TableRow>
 							<TableHead>ID Tiket &amp; Tanggal</TableHead>
@@ -365,7 +369,7 @@ export default function Verifikasi() {
 
 							return (
 								<TableRow key={pengaduan.id}>
-									<TableCell className="align-top">
+									<TableCell data-label="ID Tiket" className="align-top">
 										<p className="font-mono text-xs font-bold text-foreground">
 											{pengaduan.id}
 										</p>
@@ -373,7 +377,10 @@ export default function Verifikasi() {
 											Masuk: {formattedDate}
 										</p>
 									</TableCell>
-									<TableCell className="max-w-md whitespace-normal align-top">
+									<TableCell
+										data-label="Pengaduan"
+										className="max-w-md whitespace-normal align-top"
+									>
 										<p className="font-semibold text-foreground">
 											{pengaduan.judul}
 										</p>
@@ -381,18 +388,24 @@ export default function Verifikasi() {
 											Kec. {pengaduan.kecamatan} · {pengaduan.alamat}
 										</p>
 									</TableCell>
-									<TableCell className="text-xs font-medium text-muted-foreground">
+									<TableCell
+										data-label="Kategori"
+										className="text-xs font-medium text-muted-foreground"
+									>
 										{pengaduan.kategori}
 									</TableCell>
-									<TableCell className={`text-xs ${slaClass}`}>
+									<TableCell
+										data-label="Sisa SLA"
+										className={`text-xs ${slaClass}`}
+									>
 										{slaText}
 									</TableCell>
-									<TableCell>
+									<TableCell data-label="Status">
 										<Badge variant={statusBadgeVariant(pengaduan.status)}>
 											{statusDisplayLabel(pengaduan.status)}
 										</Badge>
 									</TableCell>
-									<TableCell className="text-right">
+									<TableCell data-label="Tindakan" className="sm:text-right">
 										<Link
 											href={`/petugas/verifikasi/${pengaduan.id}`}
 											className={buttonVariants({

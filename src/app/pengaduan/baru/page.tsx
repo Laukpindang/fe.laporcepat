@@ -179,23 +179,23 @@ export default function PengaduanBaruPage() {
 						</div>
 
 						<dl className="mt-6 divide-y divide-border text-xs sm:text-sm">
-							<div className="flex items-center justify-between gap-4 py-3">
+							<div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
 								<dt className="text-muted-foreground">Kategori</dt>
 								<dd className="font-semibold text-foreground">{pilih}</dd>
 							</div>
-							<div className="flex items-center justify-between gap-4 py-3">
+							<div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
 								<dt className="text-muted-foreground">OPD Tujuan Disposisi</dt>
 								<dd className="font-semibold text-foreground">
 									{opdTujuan} Kab. Bandung
 								</dd>
 							</div>
-							<div className="flex items-center justify-between gap-4 py-3">
+							<div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
 								<dt className="text-muted-foreground">Mode Privasi Pelapor</dt>
 								<dd>
 									<Badge variant="tint">{privacyLabel}</Badge>
 								</dd>
 							</div>
-							<div className="flex items-center justify-between gap-4 py-3">
+							<div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
 								<dt className="text-muted-foreground">Estimasi Standar SLA</dt>
 								<dd className="font-semibold text-primary">
 									Respons {slaInfo.responsHari} Hari · Selesai{' '}
@@ -474,7 +474,7 @@ export default function PengaduanBaruPage() {
 						</div>
 
 						{foto.length > 0 && (
-							<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+							<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-4">
 								{foto.map((f, i) => (
 									<div
 										key={f.url}
@@ -571,7 +571,7 @@ export default function PengaduanBaruPage() {
 							{pilih} · {opdTujuan}
 						</h2>
 
-						<div className="mt-4 grid grid-cols-2 gap-3">
+						<div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
 							<div className="rounded-xl border border-border bg-card p-3.5">
 								<p className="text-lg font-bold text-foreground">
 									{slaInfo.responsHari} Hari Kerja

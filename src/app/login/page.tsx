@@ -97,7 +97,7 @@ export default function Login() {
 	}
 
 	return (
-		<div className="grid flex-1 lg:grid-cols-[0.95fr_1.05fr]">
+		<div className="grid min-h-dvh flex-1 lg:grid-cols-[0.95fr_1.05fr]">
 			{/* Left Institutional Panel */}
 			<aside className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#0B2245] via-[#0F2C59] to-[#0B2245] p-10 text-white lg:flex xl:p-14">
 				<div

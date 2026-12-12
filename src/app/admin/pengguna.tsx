@@ -244,7 +244,7 @@ export default function AdminPengguna() {
 											</SelectContent>
 										</Select>
 
-										<div className="mt-2 grid grid-cols-3 gap-2">
+										<div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
 											{peranList.map((p) => {
 												const active = newPeran === p
 												return (
@@ -299,7 +299,7 @@ export default function AdminPengguna() {
 			</div>
 
 			{/* 4 KPI Cards */}
-			<div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				<div className="rounded-xl border border-border bg-card p-5 shadow-xs">
 					<p className="text-2xl font-bold tracking-tight text-foreground">
 						{users.length}
@@ -369,7 +369,7 @@ export default function AdminPengguna() {
 							}}
 							aria-label="Filter peran"
 						>
-							<SelectTrigger className="h-9 w-40 bg-background">
+							<SelectTrigger className="h-9 w-full bg-background sm:w-40">
 								<SelectValue placeholder="Pilih peran" />
 							</SelectTrigger>
 							<SelectContent>
@@ -392,7 +392,7 @@ export default function AdminPengguna() {
 							}}
 							aria-label="Filter status"
 						>
-							<SelectTrigger className="h-9 w-40 bg-background">
+							<SelectTrigger className="h-9 w-full bg-background sm:w-40">
 								<SelectValue placeholder="Pilih status" />
 							</SelectTrigger>
 							<SelectContent>
@@ -425,7 +425,7 @@ export default function AdminPengguna() {
 					</output>
 				)}
 
-				<Table>
+				<Table responsive ariaLabel="Daftar pengguna sistem">
 					<TableHeader>
 						<TableRow>
 							<TableHead>Nama Pengguna &amp; Email</TableHead>
@@ -438,19 +438,23 @@ export default function AdminPengguna() {
 					<TableBody>
 						{activeUsers.map((u) => (
 							<TableRow key={u.id}>
-								<TableCell className="py-3.5">
+								<TableCell data-label="Pengguna" className="py-3.5">
 									<div className="flex items-center gap-3">
 										<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-primary">
 											{getInitials(u.nama)}
 										</span>
-										<div>
-											<p className="font-semibold text-foreground">{u.nama}</p>
-											<p className="text-xs text-muted-foreground">{u.email}</p>
+										<div className="min-w-0 text-left">
+											<p className="truncate font-semibold text-foreground">
+												{u.nama}
+											</p>
+											<p className="truncate text-xs text-muted-foreground">
+												{u.email}
+											</p>
 										</div>
 									</div>
 								</TableCell>
 
-								<TableCell>
+								<TableCell data-label="Peran">
 									<Select
 										value={u.peran}
 										onValueChange={(val) => {
@@ -458,7 +462,7 @@ export default function AdminPengguna() {
 										}}
 										aria-label={`Peran ${u.nama}`}
 									>
-										<SelectTrigger className="h-8 w-36 bg-background text-xs font-semibold">
+										<SelectTrigger className="h-8 w-full bg-background text-xs font-semibold sm:w-36">
 											<SelectValue />
 										</SelectTrigger>
 										<SelectContent>
@@ -474,17 +478,20 @@ export default function AdminPengguna() {
 									</Select>
 								</TableCell>
 
-								<TableCell>
+								<TableCell data-label="Status">
 									<Badge variant={u.aktif ? 'tint' : 'secondary'}>
 										{u.aktif ? 'Aktif' : 'Nonaktif'}
 									</Badge>
 								</TableCell>
 
-								<TableCell className="text-xs text-muted-foreground">
+								<TableCell
+									data-label="Bergabung"
+									className="text-xs text-muted-foreground"
+								>
 									{u.bergabung}
 								</TableCell>
 
-								<TableCell className="text-right">
+								<TableCell data-label="Tindakan" className="sm:text-right">
 									<Button
 										type="button"
 										size="sm"

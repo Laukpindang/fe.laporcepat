@@ -66,7 +66,7 @@ export function QuickTicketTracker() {
 		<section
 			id="lacak"
 			aria-labelledby="lacak-title"
-			className="relative z-20 -mt-10 mx-auto max-w-[1280px] rounded-2xl border border-border bg-card p-6 shadow-lg sm:p-7"
+			className="relative z-20 -mt-6 mx-auto max-w-[1280px] rounded-2xl border border-border bg-card p-4 shadow-lg sm:-mt-10 sm:p-7"
 		>
 			<div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
 				<div className="flex items-start gap-3.5 sm:items-center">
@@ -110,7 +110,11 @@ export function QuickTicketTracker() {
 					className="h-11 flex-1 bg-background"
 					aria-label="Cari nomor tiket atau kecamatan"
 				/>
-				<Button type="submit" size="lg" className="h-11 shrink-0 px-6">
+				<Button
+					type="submit"
+					size="lg"
+					className="h-11 w-full shrink-0 px-6 sm:w-auto"
+				>
 					Lacak Pengaduan
 					<ArrowRight className="size-4" aria-hidden="true" />
 				</Button>
@@ -284,7 +288,7 @@ export function RegionalMapAndFeed() {
 			<div className="mt-8 grid gap-6 lg:grid-cols-[1.35fr_1fr]">
 				{/* Left: Stylized Regional Map Card */}
 				<div className="flex flex-col justify-between rounded-2xl border border-border bg-card p-4 shadow-xs">
-					<div className="relative h-[340px] overflow-hidden rounded-xl border border-border bg-slate-100/70 dark:bg-slate-900/70">
+					<div className="relative h-[260px] overflow-hidden rounded-xl border border-border bg-slate-100/70 sm:h-[340px] dark:bg-slate-900/70">
 						<div
 							className="absolute inset-0 transition-transform duration-300 ease-out"
 							style={{ transform: `scale(${zoom})` }}
@@ -338,7 +342,7 @@ export function RegionalMapAndFeed() {
 											)
 										}
 										aria-pressed={isSelected}
-										className={`absolute -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm transition-all ${pin.positionClass} ${
+										className={`absolute -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-semibold shadow-sm transition-all sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs ${pin.positionClass} ${
 											isSelected
 												? 'z-20 scale-105 border-primary bg-primary text-primary-foreground ring-4 ring-primary/20'
 												: statusVisible

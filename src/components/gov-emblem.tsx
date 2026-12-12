@@ -36,18 +36,18 @@ export function GovBrandLockup({
 	const isInverse = tone === 'inverse'
 
 	return (
-		<div className={`flex items-center gap-3 ${className}`}>
-			<GovShieldIcon className="h-10 w-10 shrink-0" />
-			<div className="flex flex-col gap-0.5">
+		<div className={`flex min-w-0 items-center gap-2 sm:gap-3 ${className}`}>
+			<GovShieldIcon className="h-8 w-8 shrink-0 sm:h-10 sm:w-10" />
+			<div className="flex min-w-0 flex-col gap-0.5">
 				<span
-					className={`text-lg font-bold tracking-[0.04em] leading-tight ${
+					className={`text-base font-bold tracking-[0.04em] leading-tight sm:text-lg ${
 						isInverse ? 'text-white' : 'text-foreground'
 					}`}
 				>
 					LAPORCEPAT
 				</span>
 				<span
-					className={`text-[10px] font-semibold tracking-[0.06em] uppercase leading-tight ${
+					className={`truncate text-[9px] font-semibold tracking-[0.06em] uppercase leading-tight sm:text-[10px] ${
 						isInverse
 							? 'text-blue-300'
 							: 'text-gov-blue dark:text-blue-400'

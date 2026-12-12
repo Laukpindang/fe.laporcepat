@@ -202,9 +202,9 @@ export default function DetailPengaduanPage() {
 				</div>
 			</div>
 
-			{/* 4-Step Horizontal Progress Stepper */}
-			<div className="mt-6 rounded-2xl border border-border bg-card p-6 shadow-xs">
-				<ol className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+			{/* 4-Step Progress Stepper */}
+			<div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
+				<ol className="grid grid-cols-1 gap-4 sm:grid-cols-4">
 					{urutan.map((s, i) => {
 						const timelineEntry = p.timeline.find((t) => t.status === s)
 						const completed =
@@ -320,7 +320,7 @@ export default function DetailPengaduanPage() {
 						<h2 className="text-base font-bold text-foreground">
 							Foto Bukti Lampiran ({p.foto} Foto)
 						</h2>
-						<div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+						<div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
 							{fotoNumbers.map((num) => (
 								<div
 									key={`foto-bukti-${num}`}

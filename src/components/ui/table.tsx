@@ -3,18 +3,28 @@
 import { cn } from 'cn'
 import type * as React from 'react'
 
-function Table({ className, ...props }: React.ComponentProps<'table'>) {
+function Table({
+	className,
+	responsive = false,
+	ariaLabel = 'Tabel data',
+	...props
+}: React.ComponentProps<'table'> & {
+	responsive?: boolean
+	ariaLabel?: string
+}) {
 	return (
-		<div
+		<section
 			data-slot="table-container"
-			className="relative w-full overflow-x-auto"
+			aria-label={ariaLabel}
+			className="responsive-table-wrapper relative w-full overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
 		>
 			<table
 				data-slot="table"
+				data-responsive={responsive ? 'true' : undefined}
 				className={cn('w-full caption-bottom text-sm', className)}
 				{...props}
 			/>
-		</div>
+		</section>
 	)
 }
 

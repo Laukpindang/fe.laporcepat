@@ -141,7 +141,7 @@ export default function Pengaduan() {
 			</div>
 
 			{/* 4 Civic KPI Cards */}
-			<div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
+			<div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
 				{ringkasan.map((r) => (
 					<div
 						key={r.label}
@@ -209,7 +209,7 @@ export default function Pengaduan() {
 						</p>
 					</div>
 				) : (
-					<Table>
+					<Table responsive ariaLabel="Daftar pengaduan saya">
 						<TableHeader>
 							<TableRow>
 								<TableHead>Tiket &amp; Judul Pengaduan</TableHead>
@@ -221,7 +221,10 @@ export default function Pengaduan() {
 						<TableBody>
 							{tampil.map((p) => (
 								<TableRow key={p.id}>
-									<TableCell className="max-w-md whitespace-normal">
+									<TableCell
+										data-label="Pengaduan"
+										className="max-w-md whitespace-normal"
+									>
 										<Link
 											href={`/pengaduan/${p.id}`}
 											className="block font-semibold text-foreground hover:text-primary"
@@ -233,14 +236,20 @@ export default function Pengaduan() {
 											{p.anonim ? ' · Mode Anonim' : ''} · {p.tanggal}
 										</p>
 									</TableCell>
-									<TableCell className="text-xs text-muted-foreground">
+									<TableCell
+										data-label="OPD & Kec."
+										className="text-xs text-muted-foreground"
+									>
 										{p.opd} · Kec. {p.kecamatan}
 									</TableCell>
-									<TableCell className={`text-xs ${slaTextStyle(p.sisaSla)}`}>
+									<TableCell
+										data-label="Sisa SLA"
+										className={`text-xs ${slaTextStyle(p.sisaSla)}`}
+									>
 										{p.sisaSla}
 									</TableCell>
-									<TableCell className="text-right">
-										<div className="inline-flex items-center gap-3">
+									<TableCell data-label="Status" className="sm:text-right">
+										<div className="inline-flex flex-wrap items-center justify-end gap-2.5 sm:gap-3">
 											<Badge variant={statusBadgeVariant(p.status)}>
 												{p.status}
 											</Badge>

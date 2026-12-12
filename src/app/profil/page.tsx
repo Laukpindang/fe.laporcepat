@@ -179,7 +179,7 @@ export default function ProfilePage() {
 						<span>Warga Terverifikasi NIK · Kec. {accountDetail.kecamatan}</span>
 					</div>
 
-					<div className="mt-5 grid grid-cols-2 gap-3">
+					<div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
 						<div className="rounded-xl border border-border bg-muted/40 p-3.5">
 							<p className="text-xl font-bold text-foreground">
 								{totalLaporan}
