@@ -149,16 +149,16 @@ model Department {
 }
 
 model Complaint {
-  id            String   @id @default(cuid()) @map("id")
-  category      String   @map("category")
-  title         String   @map("title")
-  description   String   @map("description")
-  address       String   @map("address")
-  coordinates   String?  @map("coordinates")
-  incidentDate  DateTime @map("incident_date")
-  attachmentUrl String?  @map("attachment_url")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  id             String   @id @default(cuid()) @map("id")
+  category       String   @map("category")
+  title          String   @map("title")
+  description    String   @map("description")
+  address        String   @map("address")
+  coordinates    String?  @map("coordinates")
+  incidentDate   DateTime @map("incident_date")
+  attachmentUrls String[] @map("attachment_urls")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
 
   reporterId String @map("reporter_id")
   reporter   User   @relation(fields: [reporterId], references: [id])
