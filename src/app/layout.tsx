@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import './globals.css'
 
+import Footer from '@/components/footer'
 import Header from '@/components/header'
 import { ThemeProvider } from '@/components/theme-provider'
 
@@ -12,9 +13,9 @@ const inter = Inter({
 })
 
 export const metadata: Metadata = {
-	title: 'Lapor Cepat',
+	title: 'LaporCepat — Pemerintah Kabupaten Bandung',
 	description:
-		'Platform pelaporan, pemantauan, dan verifikasi keluhan fasilitas umum di kabupaten Bandung'
+		'Platform pelaporan, pemantauan, dan verifikasi keluhan fasilitas umum di Kabupaten Bandung'
 }
 
 export const viewport: Viewport = {
@@ -25,10 +26,10 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
 	return (
 		<html
 			lang="id"
-			className={`${inter.className} h-full antialiased`}
+			className={`${inter.variable} ${inter.className} h-full antialiased`}
 			suppressHydrationWarning
 		>
-			<body className="min-h-full flex flex-col px-3 md:px-4">
+			<body className="min-h-full flex flex-col bg-background text-foreground">
 				<ThemeProvider
 					attribute="class"
 					defaultTheme="system"
@@ -36,7 +37,8 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
 					disableTransitionOnChange
 				>
 					<Header />
-					{children}
+					<main className="flex-1 flex flex-col">{children}</main>
+					<Footer />
 				</ThemeProvider>
 			</body>
 		</html>
