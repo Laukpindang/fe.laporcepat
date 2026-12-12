@@ -1,0 +1,205 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  PELAPOR
+  ADMIN
+  OPD
+}
+
+enum Status {
+  MENUNGGU
+  DIPROSES
+  SELESAI
+  DITOLAK
+}
+
+enum Priority {
+  RENDAH
+  SEDANG
+  TINGGI
+  DARURAT
+}
+
+// ==========================================
+// BETTER AUTH
+// ==========================================
+
+model User {
+  id            String   @id @default(cuid()) @map("id")
+  name          String   @map("name")
+  email         String   @map("email")
+  emailVerified Boolean  @default(false) @map("email_verified")
+  image         String?  @map("image")
+  role          Role     @default(PELAPOR) @map("role")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  sessions        Session[]
+  accounts        Account[]
+  reporterProfile ReporterProfile?
+  complaints      Complaint[]
+
+  @@unique([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid()) @map("id")
+  expiresAt DateTime @map("expires_at")
+  token     String   @map("token")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  ipAddress String?  @map("ip_address")
+  userAgent String?  @map("user_agent")
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([token])
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid()) @map("id")
+  accountId             String    @map("account_id")
+  providerId            String    @map("provider_id")
+  accessToken           String?   @map("access_token")
+  refreshToken          String?   @map("refresh_token")
+  idToken               String?   @map("id_token")
+  accessTokenExpiresAt  DateTime? @map("access_token_expires_at")
+  refreshTokenExpiresAt DateTime? @map("refresh_token_expires_at")
+  scope                 String?   @map("scope")
+  password              String?   @map("password")
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  userId String @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id @default(cuid()) @map("id")
+  identifier String   @map("identifier")
+  value      String   @map("value")
+  expiresAt  DateTime @map("expires_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ==========================================
+// COMPLAINT DOMAIN MODELS
+// ==========================================
+
+model ReporterProfile {
+  id          String @id @default(cuid()) @map("id")
+  nik         String @unique @map("nik")
+  phoneNumber String @map("phone_number")
+
+  userId String @unique @map("user_id")
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  districtId String   @map("district_id")
+  district   District @relation(fields: [districtId], references: [id])
+
+  @@map("reporter_profiles")
+}
+
+model District {
+  id   String @id @default(cuid()) @map("id")
+  name String @map("name")
+
+  reporterProfiles ReporterProfile[]
+  complaints       Complaint[]
+
+  @@map("districts")
+}
+
+model SubDistrict {
+  id   String @id @default(cuid()) @map("id")
+  name String @map("name")
+
+  complaints Complaint[]
+
+  @@map("subdistricts")
+}
+
+model Department {
+  id       String  @id @default(cuid()) @map("id")
+  code     String  @unique @map("code")
+  name     String  @map("name")
+  isActive Boolean @default(true) @map("is_active")
+
+  complaints Complaint[]
+
+  @@map("departments")
+}
+
+model Complaint {
+  id            String   @id @default(cuid()) @map("id")
+  category      String   @map("category")
+  title         String   @map("title")
+  description   String   @map("description")
+  address       String   @map("address")
+  coordinates   String?  @map("coordinates")
+  incidentDate  DateTime @map("incident_date")
+  attachmentUrl String?  @map("attachment_url")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  reporterId String @map("reporter_id")
+  reporter   User   @relation(fields: [reporterId], references: [id])
+
+  districtId String   @map("district_id")
+  district   District @relation(fields: [districtId], references: [id])
+
+  subDistrictId String      @map("subdistrict_id")
+  subDistrict   SubDistrict @relation(fields: [subDistrictId], references: [id])
+
+  departmentId String     @map("department_id")
+  department   Department @relation(fields: [departmentId], references: [id])
+
+  condition ComplaintCondition?
+  rejection ComplaintRejection?
+
+  @@map("complaints")
+}
+
+model ComplaintCondition {
+  id             String    @id @default(cuid()) @map("id")
+  status         Status    @default(MENUNGGU) @map("status")
+  priority       Priority  @default(SEDANG) @map("priority")
+  lastResponseAt DateTime? @map("last_response_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  finishedAt     DateTime? @map("finished_at")
+
+  complaintId String    @unique @map("complaint_id")
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@map("complaint_conditions")
+}
+
+model ComplaintRejection {
+  id          String  @id @default(cuid()) @map("id")
+  reason      String  @map("reason")
+  description String  @map("description")
+  isActive    Boolean @default(true) @map("is_active")
+
+  complaintId String    @unique @map("complaint_id")
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  @@map("complaint_rejections")
+}
