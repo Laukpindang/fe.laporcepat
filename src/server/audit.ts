@@ -33,6 +33,7 @@ const MS_PER_MINUTE = 1000 * 60
 const MS_PER_HOUR = MS_PER_MINUTE * 60
 const MS_PER_DAY = MS_PER_HOUR * 24
 
+// verifikasi
 async function getAuthenticatedUser(): Promise<
 	{ ok: true; userId: string; role: Role } | { ok: false; error: string }
 > {
@@ -178,69 +179,74 @@ export async function getComplaintTimeline(
 		const prioritas = complaint.condition?.priority ?? Priority.SEDANG
 		const statusTerkini = mapDbStatusToTimelineStatus(statusDb)
 
-		const timeline: ComplaintTimelineStep[] = [
-			{
-				id: `${complaint.id}:received`,
-				status: 'Diterima',
-				statusDb: Status.MENUNGGU,
-				waktu: formatDateTimeId(complaint.createdAt),
-				timestamp: complaint.createdAt.toISOString(),
-				catatan: `Laporan diterima sistem dengan nomor tiket ${complaint.id}.`,
-				sumber: 'Sistem LaporCepat'
-			}
-		]
+		const timeline: ComplaintTimelineStep[] = []
+		const pushStep = (
+			key: string,
+			statusDbStep: Status,
+			at: Date,
+			catatan: string,
+			sumber: string
+		) => {
+			timeline.push({
+				id: `${complaint.id}:${key}`,
+				status: mapDbStatusToTimelineStatus(statusDbStep),
+				statusDb: statusDbStep,
+				waktu: formatDateTimeId(at),
+				timestamp: at.toISOString(),
+				catatan,
+				sumber
+			})
+		}
+
+		pushStep(
+			'received',
+			Status.MENUNGGU,
+			complaint.createdAt,
+			`Laporan diterima sistem dengan nomor tiket ${complaint.id}.`,
+			'Sistem LaporCepat'
+		)
 
 		const lastResponseAt = complaint.condition?.lastResponseAt ?? null
 
 		if (statusDb === Status.MENUNGGU && lastResponseAt) {
-			timeline.push({
-				id: `${complaint.id}:responded`,
-				status: 'Diterima',
-				statusDb: Status.MENUNGGU,
-				waktu: formatDateTimeId(lastResponseAt),
-				timestamp: lastResponseAt.toISOString(),
-				catatan:
-					'Petugas memberikan tanggapan awal dan meninjau kelengkapan laporan.',
-				sumber: 'Petugas Verifikasi'
-			})
+			pushStep(
+				'responded',
+				Status.MENUNGGU,
+				lastResponseAt,
+				'Petugas memberikan tanggapan awal dan meninjau kelengkapan laporan.',
+				'Petugas Verifikasi'
+			)
 		}
 
 		if (statusDb === Status.DIPROSES) {
-			const processedAt = lastResponseAt ?? complaint.updatedAt
-			timeline.push({
-				id: `${complaint.id}:processed`,
-				status: 'Diproses',
-				statusDb: Status.DIPROSES,
-				waktu: formatDateTimeId(processedAt),
-				timestamp: processedAt.toISOString(),
-				catatan: `Didisposisikan dan ditindaklanjuti oleh ${complaint.department.name}.`,
-				sumber: complaint.department.name
-			})
+			pushStep(
+				'processed',
+				Status.DIPROSES,
+				lastResponseAt ?? complaint.updatedAt,
+				`Didisposisikan dan ditindaklanjuti oleh ${complaint.department.name}.`,
+				complaint.department.name
+			)
 		}
 
 		if (statusDb === Status.SELESAI) {
 			const finishedAt = complaint.condition?.finishedAt ?? complaint.updatedAt
 			if (lastResponseAt && lastResponseAt.getTime() < finishedAt.getTime()) {
-				timeline.push({
-					id: `${complaint.id}:processed`,
-					status: 'Diproses',
-					statusDb: Status.DIPROSES,
-					waktu: formatDateTimeId(lastResponseAt),
-					timestamp: lastResponseAt.toISOString(),
-					catatan: `Didisposisikan dan ditindaklanjuti oleh ${complaint.department.name}.`,
-					sumber: complaint.department.name
-				})
+				pushStep(
+					'processed',
+					Status.DIPROSES,
+					lastResponseAt,
+					`Didisposisikan dan ditindaklanjuti oleh ${complaint.department.name}.`,
+					complaint.department.name
+				)
 			}
 
-			timeline.push({
-				id: `${complaint.id}:finished`,
-				status: 'Selesai',
-				statusDb: Status.SELESAI,
-				waktu: formatDateTimeId(finishedAt),
-				timestamp: finishedAt.toISOString(),
-				catatan: `Penanganan pengaduan diselesaikan oleh ${complaint.department.name}.`,
-				sumber: complaint.department.name
-			})
+			pushStep(
+				'finished',
+				Status.SELESAI,
+				finishedAt,
+				`Penanganan pengaduan diselesaikan oleh ${complaint.department.name}.`,
+				complaint.department.name
+			)
 		}
 
 		if (statusDb === Status.DITOLAK) {
@@ -253,15 +259,13 @@ export async function getComplaintTimeline(
 					: `Laporan ditolak dengan alasan: ${rejectionReason}.`
 				: 'Laporan dinyatakan tidak valid dan ditolak oleh verifikator.'
 
-			timeline.push({
-				id: `${complaint.id}:rejected`,
-				status: 'Ditolak',
-				statusDb: Status.DITOLAK,
-				waktu: formatDateTimeId(rejectedAt),
-				timestamp: rejectedAt.toISOString(),
+			pushStep(
+				'rejected',
+				Status.DITOLAK,
+				rejectedAt,
 				catatan,
-				sumber: 'Petugas Verifikasi'
-			})
+				'Petugas Verifikasi'
+			)
 		}
 
 		const slaRecord: SlaComplaintRecord = {
@@ -273,13 +277,6 @@ export async function getComplaintTimeline(
 			departmentId: complaint.departmentId,
 			departmentName: complaint.department.name,
 			condition: complaint.condition
-				? {
-						status: complaint.condition.status,
-						lastResponseAt: complaint.condition.lastResponseAt,
-						createdAt: complaint.condition.createdAt,
-						finishedAt: complaint.condition.finishedAt
-					}
-				: null
 		}
 
 		const rule = getSlaRuleForCategory(complaint.category)
@@ -355,6 +352,14 @@ export async function getRecentSystemActivities(
 	const { limit, types, departmentId } = parsed.data
 	const enabledTypes = new Set<AuditActivityType>(types ?? AUDIT_ACTIVITY_TYPES)
 	const departmentWhere = departmentId ? { departmentId } : {}
+	const conditionDeptWhere = departmentId
+		? { complaint: { is: { departmentId } } }
+		: {}
+	const complaintDeptSelect = {
+		select: {
+			department: { select: { name: true } }
+		}
+	} as const
 	const now = new Date()
 
 	try {
@@ -381,18 +386,14 @@ export async function getRecentSystemActivities(
 				? db.complaintCondition.findMany({
 						where: {
 							lastResponseAt: { not: null },
-							...(departmentId ? { complaint: { is: { departmentId } } } : {})
+							...conditionDeptWhere
 						},
 						orderBy: { lastResponseAt: 'desc' },
 						take: limit,
 						select: {
 							complaintId: true,
 							lastResponseAt: true,
-							complaint: {
-								select: {
-									department: { select: { name: true } }
-								}
-							}
+							complaint: complaintDeptSelect
 						}
 					})
 				: Promise.resolve([]),
@@ -401,18 +402,14 @@ export async function getRecentSystemActivities(
 						where: {
 							status: Status.SELESAI,
 							finishedAt: { not: null },
-							...(departmentId ? { complaint: { is: { departmentId } } } : {})
+							...conditionDeptWhere
 						},
 						orderBy: { finishedAt: 'desc' },
 						take: limit,
 						select: {
 							complaintId: true,
 							finishedAt: true,
-							complaint: {
-								select: {
-									department: { select: { name: true } }
-								}
-							}
+							complaint: complaintDeptSelect
 						}
 					})
 				: Promise.resolve([]),
@@ -464,59 +461,62 @@ export async function getRecentSystemActivities(
 		])
 
 		const events: Array<SystemActivityItem & { timestampMs: number }> = []
+		const pushEvent = (
+			jenis: AuditActivityType,
+			targetId: string,
+			at: Date,
+			pesan: string,
+			targetType: 'complaint' | 'user' = 'complaint'
+		) => {
+			events.push({
+				id: `${jenis}:${targetId}`,
+				jenis,
+				pesan,
+				waktu: formatRelativeTimeId(at, now),
+				timestamp: at.toISOString(),
+				timestampMs: at.getTime(),
+				targetId,
+				targetType
+			})
+		}
 
 		for (const item of newComplaints) {
-			events.push({
-				id: `pengaduanBaru:${item.id}`,
-				jenis: 'pengaduanBaru',
-				pesan: `Pengaduan baru ${item.id} masuk dari ${item.district.name}`,
-				waktu: formatRelativeTimeId(item.createdAt, now),
-				timestamp: item.createdAt.toISOString(),
-				timestampMs: item.createdAt.getTime(),
-				targetId: item.id,
-				targetType: 'complaint'
-			})
+			pushEvent(
+				'pengaduanBaru',
+				item.id,
+				item.createdAt,
+				`Pengaduan baru ${item.id} masuk dari ${item.district.name}`
+			)
 		}
 
 		for (const item of respondedConditions) {
 			if (!item.lastResponseAt) continue
-			events.push({
-				id: `verifikasi:${item.complaintId}`,
-				jenis: 'verifikasi',
-				pesan: `${item.complaint.department.name} menindaklanjuti ${item.complaintId}`,
-				waktu: formatRelativeTimeId(item.lastResponseAt, now),
-				timestamp: item.lastResponseAt.toISOString(),
-				timestampMs: item.lastResponseAt.getTime(),
-				targetId: item.complaintId,
-				targetType: 'complaint'
-			})
+			pushEvent(
+				'verifikasi',
+				item.complaintId,
+				item.lastResponseAt,
+				`${item.complaint.department.name} menindaklanjuti ${item.complaintId}`
+			)
 		}
 
 		for (const item of finishedConditions) {
 			if (!item.finishedAt) continue
-			events.push({
-				id: `selesai:${item.complaintId}`,
-				jenis: 'selesai',
-				pesan: `${item.complaint.department.name} menyelesaikan ${item.complaintId}`,
-				waktu: formatRelativeTimeId(item.finishedAt, now),
-				timestamp: item.finishedAt.toISOString(),
-				timestampMs: item.finishedAt.getTime(),
-				targetId: item.complaintId,
-				targetType: 'complaint'
-			})
+			pushEvent(
+				'selesai',
+				item.complaintId,
+				item.finishedAt,
+				`${item.complaint.department.name} menyelesaikan ${item.complaintId}`
+			)
 		}
 
 		for (const user of newUsers) {
-			events.push({
-				id: `penggunaBaru:${user.id}`,
-				jenis: 'penggunaBaru',
-				pesan: `Pengguna baru mendaftar: ${user.name}`,
-				waktu: formatRelativeTimeId(user.createdAt, now),
-				timestamp: user.createdAt.toISOString(),
-				timestampMs: user.createdAt.getTime(),
-				targetId: user.id,
-				targetType: 'user'
-			})
+			pushEvent(
+				'penggunaBaru',
+				user.id,
+				user.createdAt,
+				`Pengguna baru mendaftar: ${user.name}`,
+				'user'
+			)
 		}
 
 		for (const row of activeComplaints) {
@@ -543,16 +543,12 @@ export async function getRecentSystemActivities(
 				getComplaintStartDate(record).getTime() + thresholdDays * MS_PER_DAY
 			)
 
-			events.push({
-				id: `melewatiSla:${row.id}`,
-				jenis: 'melewatiSla',
-				pesan: `${row.id} melewati batas SLA (+${overdueDays} hari)`,
-				waktu: formatRelativeTimeId(breachDate, now),
-				timestamp: breachDate.toISOString(),
-				timestampMs: breachDate.getTime(),
-				targetId: row.id,
-				targetType: 'complaint'
-			})
+			pushEvent(
+				'melewatiSla',
+				row.id,
+				breachDate,
+				`${row.id} melewati batas SLA (+${overdueDays} hari)`
+			)
 		}
 
 		events.sort((a, b) => b.timestampMs - a.timestampMs)
