@@ -120,15 +120,6 @@ export default function SLA({
 						<Badge variant="outline">
 							Periode: {data?.periodeLabel ?? 'Memuat...'}
 						</Badge>
-						<Button
-							type="button"
-							size="sm"
-							disabled={loading || !data}
-							onClick={() => window.print()}
-						>
-							<Printer className="size-3.5" aria-hidden="true" />
-							Unduh Laporan SLA
-						</Button>
 					</div>
 				</div>
 			</div>

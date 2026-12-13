@@ -21,8 +21,11 @@ import {
 	TableHeader,
 	TableRow
 } from '@/components/ui/table'
-import { getSlaRuleForCategory } from '@/lib/sla-metrics'
-import { countDays, getTodayLocalDate } from '@/lib/utils'
+import {
+	diffCalendarDaysYmd,
+	getSlaRuleForCategory,
+	getTodayWibDate
+} from '@/lib/sla'
 import type {
 	ComplaintLogFilterOptions,
 	ComplaintLogItem,
@@ -147,7 +150,10 @@ function computeRowSlaDisplay(
 	const rule = getSlaRuleForCategory(pengaduan.kategori)
 	const thresholdDays =
 		pengaduan.status === 'Diterima' ? rule.responsHari : rule.selesaiHari
-	const elapsedDays = countDays(pengaduan.tanggal, todayDate)
+	const elapsedDays = Math.max(
+		0,
+		diffCalendarDaysYmd(pengaduan.tanggal, todayDate)
+	)
 	const remainingDays = thresholdDays - elapsedDays
 
 	if (remainingDays < 0) {
@@ -292,7 +298,7 @@ export default function Verifikasi() {
 		}
 	}, [loadQueue])
 
-	const todayDate = getTodayLocalDate()
+	const todayDate = getTodayWibDate()
 
 	const statusOptions = useMemo(
 		() => ['Semua Status', ...filterOptions.statuses],
@@ -462,16 +468,6 @@ export default function Verifikasi() {
 								</Badge>
 							</Link>
 						) : null}
-						<Button
-							type="button"
-							variant="outline"
-							size="sm"
-							disabled={exporting || loading || pagination.totalItems === 0}
-							onClick={() => void exportCsv()}
-						>
-							<Download className="size-3.5" aria-hidden="true" />
-							{exporting ? 'Menyiapkan CSV...' : 'Ekspor Antrean (.CSV)'}
-						</Button>
 					</div>
 				</div>
 			</div>

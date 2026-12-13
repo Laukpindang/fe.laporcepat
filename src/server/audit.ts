@@ -10,7 +10,7 @@ import {
 	getOverdueDays,
 	getSlaRuleForCategory,
 	type SlaComplaintRecord
-} from '@/lib/sla-metrics'
+} from '@/lib/sla'
 import {
 	AUDIT_ACTIVITY_TYPES,
 	type AuditActivityType,
@@ -190,16 +190,23 @@ export async function getComplaintTimeline(
 			}
 		]
 
-		const hasProcessedStep =
-			Boolean(complaint.condition?.lastResponseAt) ||
-			statusDb === Status.DIPROSES ||
-			statusDb === Status.SELESAI
+		const lastResponseAt = complaint.condition?.lastResponseAt ?? null
 
-		if (hasProcessedStep) {
-			const processedAt =
-				complaint.condition?.lastResponseAt ??
-				complaint.condition?.createdAt ??
-				complaint.updatedAt
+		if (statusDb === Status.MENUNGGU && lastResponseAt) {
+			timeline.push({
+				id: `${complaint.id}:responded`,
+				status: 'Diterima',
+				statusDb: Status.MENUNGGU,
+				waktu: formatDateTimeId(lastResponseAt),
+				timestamp: lastResponseAt.toISOString(),
+				catatan:
+					'Petugas memberikan tanggapan awal dan meninjau kelengkapan laporan.',
+				sumber: 'Petugas Verifikasi'
+			})
+		}
+
+		if (statusDb === Status.DIPROSES) {
+			const processedAt = lastResponseAt ?? complaint.updatedAt
 			timeline.push({
 				id: `${complaint.id}:processed`,
 				status: 'Diproses',
@@ -213,6 +220,18 @@ export async function getComplaintTimeline(
 
 		if (statusDb === Status.SELESAI) {
 			const finishedAt = complaint.condition?.finishedAt ?? complaint.updatedAt
+			if (lastResponseAt && lastResponseAt.getTime() < finishedAt.getTime()) {
+				timeline.push({
+					id: `${complaint.id}:processed`,
+					status: 'Diproses',
+					statusDb: Status.DIPROSES,
+					waktu: formatDateTimeId(lastResponseAt),
+					timestamp: lastResponseAt.toISOString(),
+					catatan: `Didisposisikan dan ditindaklanjuti oleh ${complaint.department.name}.`,
+					sumber: complaint.department.name
+				})
+			}
+
 			timeline.push({
 				id: `${complaint.id}:finished`,
 				status: 'Selesai',

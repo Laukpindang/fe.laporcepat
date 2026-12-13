@@ -10,7 +10,7 @@ import {
 	getMonthWindow,
 	getRecentMonthWindows,
 	type SlaComplaintRecord
-} from '@/lib/sla-metrics'
+} from '@/lib/sla'
 import {
 	type ActionResult,
 	type OverdueComplaintsResult,

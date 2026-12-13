@@ -5,6 +5,7 @@ import type { Prisma } from '@/generated/prisma/client'
 import { Priority, type Role, Status } from '@/generated/prisma/enums'
 import { auth } from '@/lib/auth'
 import { db } from '@/lib/prisma'
+import { formatWibDateYmd } from '@/lib/sla'
 import {
 	type ComplaintLogFilterOptions,
 	type ComplaintLogItem,
@@ -259,7 +260,7 @@ function mapComplaintToLogItem(row: {
 		pelapor: row.reporter.name,
 		opd: row.department.name || null,
 		opdId: row.departmentId,
-		tanggal: row.createdAt.toISOString().slice(0, 10),
+		tanggal: formatWibDateYmd(row.createdAt),
 		createdAt: row.createdAt.toISOString(),
 		status: mapDbStatusToUiStatus(statusDb),
 		statusDb,
@@ -513,7 +514,7 @@ export async function getComplaintLogsForExport(
 		ids
 	})
 
-	const dateStamp = new Date().toISOString().slice(0, 10)
+	const dateStamp = formatWibDateYmd(new Date())
 	const fileName = `log-audit-pengaduan-${dateStamp}.csv`
 
 	try {
