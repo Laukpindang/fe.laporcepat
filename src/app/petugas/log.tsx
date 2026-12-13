@@ -2,15 +2,7 @@
 
 import { Download, RotateCcw, Search } from 'lucide-react'
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
-import {
-	DUMMY_PENGADUAN,
-	formatTanggal,
-	KATEGORI_OPTIONS,
-	KECAMATAN_OPTIONS,
-	STATUS_OPTIONS,
-	type StatusPengaduan
-} from '@/app/petugas/logDummy'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -29,12 +21,25 @@ import {
 	TableHeader,
 	TableRow
 } from '@/components/ui/table'
+import type {
+	ComplaintLogFilterOptions,
+	ComplaintLogsResult,
+	LogUiStatus,
+	TLogStatusFilter
+} from '@/schemas/log.schema'
+import { getComplaintLogs, getComplaintLogsForExport } from '@/server/log'
 
-const statusOptions = ['Semua Status', ...STATUS_OPTIONS]
-const kategoriOptions = ['Semua Kategori', ...KATEGORI_OPTIONS]
-const kecamatanOptions = ['Semua Kecamatan', ...KECAMATAN_OPTIONS]
+const DEFAULT_STATUS_OPTIONS: LogUiStatus[] = [
+	'Diterima',
+	'Diproses',
+	'Selesai',
+	'Ditolak'
+]
 
-function statusBadgeVariant(status: StatusPengaduan) {
+const ITEMS_PER_PAGE = 10
+const SEARCH_DEBOUNCE_MS = 300
+
+function statusBadgeVariant(status: LogUiStatus) {
 	switch (status) {
 		case 'Diterima':
 			return 'outline' as const
@@ -49,58 +54,161 @@ function statusBadgeVariant(status: StatusPengaduan) {
 	}
 }
 
+function formatTanggal(iso: string): string {
+	return new Date(iso).toLocaleDateString('id-ID', {
+		day: 'numeric',
+		month: 'short',
+		year: 'numeric',
+		timeZone: 'Asia/Jakarta'
+	})
+}
+
+function buildPageList(
+	currentPage: number,
+	totalPages: number
+): Array<number | 'ellipsis-left' | 'ellipsis-right'> {
+	if (totalPages <= 7) {
+		return Array.from({ length: totalPages }, (_, i) => i + 1)
+	}
+
+	const pages: Array<number | 'ellipsis-left' | 'ellipsis-right'> = [1]
+	const left = Math.max(2, currentPage - 1)
+	const right = Math.min(totalPages - 1, currentPage + 1)
+
+	if (left > 2) pages.push('ellipsis-left')
+	for (let p = left; p <= right; p += 1) {
+		pages.push(p)
+	}
+	if (right < totalPages - 1) pages.push('ellipsis-right')
+	pages.push(totalPages)
+
+	return pages
+}
+
 export default function Log() {
-	const [search, setSearch] = useState('')
-	const [selectedItem, setSelectedItem] = useState({
+	const [searchInput, setSearchInput] = useState('')
+	const [debouncedSearch, setDebouncedSearch] = useState('')
+	const [selectedItem, setSelectedItem] = useState<{
+		status: TLogStatusFilter
+		kategori: string
+		kecamatan: string
+	}>({
 		status: 'Semua Status',
 		kategori: 'Semua Kategori',
 		kecamatan: 'Semua Kecamatan'
 	})
 	const [page, setPage] = useState(1)
-	const itemsPerPage = 10
 
-	const filteredPengaduan = useMemo(() => {
-		const q = search.trim().toLowerCase()
-		return DUMMY_PENGADUAN.filter((pengaduan) => {
-			const statusMatch =
-				selectedItem.status === 'Semua Status' ||
-				pengaduan.status === selectedItem.status
-			const kategoriMatch =
-				selectedItem.kategori === 'Semua Kategori' ||
-				pengaduan.kategori === selectedItem.kategori
-			const kecamatanMatch =
-				selectedItem.kecamatan === 'Semua Kecamatan' ||
-				pengaduan.kecamatan === selectedItem.kecamatan
-			const searchMatch =
-				!q ||
-				pengaduan.tiket.toLowerCase().includes(q) ||
-				pengaduan.judul.toLowerCase().includes(q) ||
-				pengaduan.pelapor.toLowerCase().includes(q) ||
-				pengaduan.kecamatan.toLowerCase().includes(q) ||
-				(pengaduan.opd ?? '').toLowerCase().includes(q)
-
-			return statusMatch && kategoriMatch && kecamatanMatch && searchMatch
-		})
-	}, [search, selectedItem])
-
-	const totalPages = Math.max(
-		1,
-		Math.ceil(filteredPengaduan.length / itemsPerPage)
+	const [data, setData] = useState<ComplaintLogsResult | null>(null)
+	const [filterOptions, setFilterOptions] = useState<ComplaintLogFilterOptions>(
+		{
+			districts: [],
+			categories: [],
+			statuses: DEFAULT_STATUS_OPTIONS
+		}
 	)
-	const safePage = Math.min(page, totalPages)
-	const startIndex = (safePage - 1) * itemsPerPage
-	const endIndex = Math.min(startIndex + itemsPerPage, filteredPengaduan.length)
-	const activePageDatas = filteredPengaduan.slice(startIndex, endIndex)
-	const pageNumbers = Array.from({ length: totalPages }, (_, i) => i + 1)
+	const [loading, setLoading] = useState(true)
+	const [error, setError] = useState<string | null>(null)
+	const [exporting, setExporting] = useState(false)
+	const [exportError, setExportError] = useState<string | null>(null)
+	const requestIdRef = useRef(0)
+
+	useEffect(() => {
+		const timer = setTimeout(() => {
+			setDebouncedSearch(searchInput.trim())
+		}, SEARCH_DEBOUNCE_MS)
+
+		return () => clearTimeout(timer)
+	}, [searchInput])
+
+	const loadLogs = useCallback(async () => {
+		const requestId = ++requestIdRef.current
+		setLoading(true)
+		setError(null)
+
+		const res = await getComplaintLogs({
+			search: debouncedSearch || undefined,
+			status:
+				selectedItem.status === 'Semua Status'
+					? undefined
+					: selectedItem.status,
+			category:
+				selectedItem.kategori === 'Semua Kategori'
+					? undefined
+					: selectedItem.kategori,
+			districtName:
+				selectedItem.kecamatan === 'Semua Kecamatan'
+					? undefined
+					: selectedItem.kecamatan,
+			page,
+			pageSize: ITEMS_PER_PAGE
+		})
+
+		if (requestId !== requestIdRef.current) return
+
+		if (res.success) {
+			setData(res.data)
+			setFilterOptions(res.data.filterOptions)
+			if (res.data.pagination.page !== page) {
+				setPage(res.data.pagination.page)
+			}
+		} else {
+			setError(res.error)
+		}
+		setLoading(false)
+	}, [debouncedSearch, selectedItem, page])
+
+	useEffect(() => {
+		void loadLogs()
+		return () => {
+			requestIdRef.current += 1
+		}
+	}, [loadLogs])
+
+	const statusOptions = useMemo(
+		() => ['Semua Status', ...filterOptions.statuses],
+		[filterOptions.statuses]
+	)
+	const kategoriOptions = useMemo(
+		() => ['Semua Kategori', ...filterOptions.categories],
+		[filterOptions.categories]
+	)
+	const kecamatanOptions = useMemo(
+		() => ['Semua Kecamatan', ...filterOptions.districts.map((d) => d.name)],
+		[filterOptions.districts]
+	)
+
+	const items = data?.items ?? []
+	const pagination = data?.pagination ?? {
+		page: 1,
+		pageSize: ITEMS_PER_PAGE,
+		totalItems: 0,
+		totalPages: 1,
+		hasNextPage: false,
+		hasPreviousPage: false
+	}
+	const startIndex =
+		pagination.totalItems === 0
+			? 0
+			: (pagination.page - 1) * pagination.pageSize + 1
+	const endIndex = Math.min(
+		pagination.page * pagination.pageSize,
+		pagination.totalItems
+	)
+	const pageList = useMemo(
+		() => buildPageList(pagination.page, pagination.totalPages),
+		[pagination.page, pagination.totalPages]
+	)
 
 	const hasActiveFilter =
-		search.trim().length > 0 ||
+		searchInput.trim().length > 0 ||
 		selectedItem.status !== 'Semua Status' ||
 		selectedItem.kategori !== 'Semua Kategori' ||
 		selectedItem.kecamatan !== 'Semua Kecamatan'
 
 	const resetFilters = () => {
-		setSearch('')
+		setSearchInput('')
+		setDebouncedSearch('')
 		setSelectedItem({
 			status: 'Semua Status',
 			kategori: 'Semua Kategori',
@@ -109,33 +217,38 @@ export default function Log() {
 		setPage(1)
 	}
 
-	const exportCsv = () => {
-		const header = [
-			'Tiket',
-			'Judul',
-			'Kategori',
-			'Kecamatan',
-			'Pelapor',
-			'OPD',
-			'Tanggal',
-			'Status'
-		]
-		const rows = filteredPengaduan.map((p) => [
-			p.tiket,
-			`"${p.judul.replaceAll('"', '""')}"`,
-			`"${p.kategori}"`,
-			`"${p.kecamatan}"`,
-			`"${p.pelapor}"`,
-			`"${p.opd ?? '-'}"`,
-			p.tanggal,
-			p.status
-		])
-		const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n')
-		const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+	const exportCsv = async () => {
+		setExporting(true)
+		setExportError(null)
+
+		const res = await getComplaintLogsForExport({
+			search: debouncedSearch || undefined,
+			status:
+				selectedItem.status === 'Semua Status'
+					? undefined
+					: selectedItem.status,
+			category:
+				selectedItem.kategori === 'Semua Kategori'
+					? undefined
+					: selectedItem.kategori,
+			districtName:
+				selectedItem.kecamatan === 'Semua Kecamatan'
+					? undefined
+					: selectedItem.kecamatan
+		})
+
+		setExporting(false)
+
+		if (!res.success) {
+			setExportError(res.error)
+			return
+		}
+
+		const blob = new Blob([res.data.csv], { type: 'text/csv;charset=utf-8;' })
 		const url = URL.createObjectURL(blob)
 		const a = document.createElement('a')
 		a.href = url
-		a.download = 'log-audit-pengaduan.csv'
+		a.download = res.data.fileName
 		a.click()
 		URL.revokeObjectURL(url)
 	}
@@ -168,20 +281,39 @@ export default function Log() {
 
 					<div className="flex flex-wrap items-center gap-2.5">
 						<Badge variant="outline">
-							Total Arsip: {DUMMY_PENGADUAN.length} Tiket
+							Total Arsip: {data ? `${data.totalArchive} Tiket` : 'Memuat...'}
 						</Badge>
 						<Button
 							type="button"
 							variant="outline"
 							size="sm"
-							onClick={exportCsv}
+							disabled={exporting || loading || pagination.totalItems === 0}
+							onClick={() => void exportCsv()}
 						>
 							<Download className="size-3.5" aria-hidden="true" />
-							Unduh Log Audit (.CSV)
+							{exporting ? 'Menyiapkan CSV...' : 'Unduh Log Audit (.CSV)'}
 						</Button>
 					</div>
 				</div>
 			</div>
+
+			{exportError && (
+				<div
+					role="alert"
+					className="flex items-center justify-between gap-4 rounded-xl border border-border bg-card px-4 py-3 text-xs shadow-xs"
+				>
+					<p className="font-medium text-foreground">
+						Gagal mengunduh CSV: {exportError}
+					</p>
+					<button
+						type="button"
+						onClick={() => setExportError(null)}
+						className="font-semibold text-primary hover:underline"
+					>
+						Tutup
+					</button>
+				</div>
+			)}
 
 			{/* Filter & Table Card */}
 			<div
@@ -197,9 +329,9 @@ export default function Log() {
 							/>
 							<Input
 								type="search"
-								value={search}
+								value={searchInput}
 								onChange={(e) => {
-									setSearch(e.target.value)
+									setSearchInput(e.target.value)
 									setPage(1)
 								}}
 								placeholder="Cari ID, pelapor, kata kunci..."
@@ -213,7 +345,7 @@ export default function Log() {
 							onValueChange={(val) => {
 								setSelectedItem((prev) => ({
 									...prev,
-									status: val ?? 'Semua Status'
+									status: (val ?? 'Semua Status') as TLogStatusFilter
 								}))
 								setPage(1)
 							}}
@@ -277,7 +409,7 @@ export default function Log() {
 
 					<div className="flex items-center gap-3 text-xs">
 						<span className="text-muted-foreground">
-							{filteredPengaduan.length} entri log
+							{loading ? 'Memuat...' : `${pagination.totalItems} entri log`}
 						</span>
 						{hasActiveFilter && (
 							<button
@@ -292,125 +424,175 @@ export default function Log() {
 					</div>
 				</div>
 
-				<Table responsive ariaLabel="Log audit pengaduan">
-					<TableHeader>
-						<TableRow>
-							<TableHead>ID &amp; Waktu Masuk</TableHead>
-							<TableHead>Pengaduan, Kategori &amp; Kecamatan</TableHead>
-							<TableHead>Pelapor</TableHead>
-							<TableHead>OPD Disposisi</TableHead>
-							<TableHead>Status Akhir</TableHead>
-							<TableHead className="text-right">Log Audit</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
-						{activePageDatas.map((pengaduan) => (
-							<TableRow key={pengaduan.tiket}>
-								<TableCell data-label="ID Tiket" className="align-top">
-									<p className="font-mono text-xs font-bold text-foreground">
-										{pengaduan.tiket}
-									</p>
-									<p className="mt-0.5 text-[11px] text-muted-foreground">
-										{formatTanggal(pengaduan.tanggal)}
-									</p>
-								</TableCell>
-								<TableCell
-									data-label="Pengaduan"
-									className="max-w-md whitespace-normal align-top"
-								>
-									<p className="font-semibold text-foreground">
-										{pengaduan.judul}
-									</p>
-									<p className="mt-0.5 text-xs text-muted-foreground">
-										{pengaduan.kategori} · Kec. {pengaduan.kecamatan}
-									</p>
-								</TableCell>
-								<TableCell
-									data-label="Pelapor"
-									className="text-xs text-foreground"
-								>
-									{pengaduan.pelapor}
-								</TableCell>
-								<TableCell
-									data-label="OPD Disposisi"
-									className="text-xs font-medium text-muted-foreground"
-								>
-									{pengaduan.opd ?? 'Menunggu Disposisi'}
-								</TableCell>
-								<TableCell data-label="Status Akhir">
-									<Badge variant={statusBadgeVariant(pengaduan.status)}>
-										{pengaduan.status}
-									</Badge>
-								</TableCell>
-								<TableCell data-label="Log Audit" className="sm:text-right">
-									<Link
-										href={`/petugas/verifikasi/${pengaduan.tiket}`}
-										className="text-xs font-semibold text-primary hover:underline"
-									>
-										Detail →
-									</Link>
-								</TableCell>
-							</TableRow>
-						))}
-					</TableBody>
-				</Table>
-
-				{filteredPengaduan.length === 0 && (
-					<div className="border-t border-border px-6 py-12 text-center">
-						<p className="text-sm font-semibold text-foreground">
-							Tidak ada entri log pengaduan yang sesuai
-						</p>
-						<p className="mt-1 text-xs text-muted-foreground">
-							Coba ubah filter atau kata kunci pencarian.
-						</p>
+				{error ? (
+					<div
+						role="alert"
+						className="flex flex-col items-start justify-between gap-4 p-6 sm:flex-row sm:items-center"
+					>
+						<div>
+							<p className="text-sm font-bold text-foreground">
+								Gagal memuat log pengaduan
+							</p>
+							<p className="mt-1 text-xs text-muted-foreground">{error}</p>
+						</div>
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							onClick={() => void loadLogs()}
+						>
+							<RotateCcw className="size-3.5" aria-hidden="true" />
+							Coba Lagi
+						</Button>
 					</div>
+				) : loading ? (
+					<div className="space-y-3 p-6" aria-busy="true" aria-live="polite">
+						{['row-1', 'row-2', 'row-3', 'row-4', 'row-5'].map((key) => (
+							<div
+								key={key}
+								className="h-12 animate-pulse rounded-lg bg-muted/60"
+							/>
+						))}
+					</div>
+				) : (
+					<>
+						<Table responsive ariaLabel="Log audit pengaduan">
+							<TableHeader>
+								<TableRow>
+									<TableHead>ID &amp; Waktu Masuk</TableHead>
+									<TableHead>Pengaduan, Kategori &amp; Kecamatan</TableHead>
+									<TableHead>Pelapor</TableHead>
+									<TableHead>OPD Disposisi</TableHead>
+									<TableHead>Status Akhir</TableHead>
+									<TableHead className="text-right">Log Audit</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{items.map((pengaduan) => (
+									<TableRow key={pengaduan.id}>
+										<TableCell data-label="ID Tiket" className="align-top">
+											<p className="font-mono text-xs font-bold text-foreground">
+												{pengaduan.tiket}
+											</p>
+											<p className="mt-0.5 text-[11px] text-muted-foreground">
+												{formatTanggal(pengaduan.createdAt)}
+											</p>
+										</TableCell>
+										<TableCell
+											data-label="Pengaduan"
+											className="max-w-md whitespace-normal align-top"
+										>
+											<p className="font-semibold text-foreground">
+												{pengaduan.judul}
+											</p>
+											<p className="mt-0.5 text-xs text-muted-foreground">
+												{pengaduan.kategori} · Kec. {pengaduan.kecamatan}
+											</p>
+										</TableCell>
+										<TableCell
+											data-label="Pelapor"
+											className="text-xs text-foreground"
+										>
+											{pengaduan.pelapor}
+										</TableCell>
+										<TableCell
+											data-label="OPD Disposisi"
+											className="text-xs font-medium text-muted-foreground"
+										>
+											{pengaduan.opd ?? 'Menunggu Disposisi'}
+										</TableCell>
+										<TableCell data-label="Status Akhir">
+											<Badge variant={statusBadgeVariant(pengaduan.status)}>
+												{pengaduan.status}
+											</Badge>
+										</TableCell>
+										<TableCell data-label="Log Audit" className="sm:text-right">
+											<Link
+												href={`/petugas/verifikasi/${pengaduan.id}`}
+												className="text-xs font-semibold text-primary hover:underline"
+											>
+												Detail →
+											</Link>
+										</TableCell>
+									</TableRow>
+								))}
+							</TableBody>
+						</Table>
+
+						{items.length === 0 && (
+							<div className="border-t border-border px-6 py-12 text-center">
+								<p className="text-sm font-semibold text-foreground">
+									Tidak ada entri log pengaduan yang sesuai
+								</p>
+								<p className="mt-1 text-xs text-muted-foreground">
+									Coba ubah filter atau kata kunci pencarian.
+								</p>
+							</div>
+						)}
+
+						<div className="flex flex-wrap items-center justify-between gap-4 border-t border-border px-5 py-3.5 text-xs text-muted-foreground">
+							<p>
+								Menampilkan{' '}
+								<span className="font-semibold text-foreground">
+									{pagination.totalItems === 0
+										? 0
+										: `${startIndex}–${endIndex}`}
+								</span>{' '}
+								dari {pagination.totalItems} entri audit pengaduan
+							</p>
+
+							<div className="flex items-center gap-1.5">
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									disabled={!pagination.hasPreviousPage}
+									onClick={() => setPage((p) => Math.max(1, p - 1))}
+								>
+									← Sebelumnya
+								</Button>
+								{pageList.map((entry) =>
+									typeof entry === 'number' ? (
+										<button
+											key={entry}
+											type="button"
+											onClick={() => setPage(entry)}
+											aria-current={
+												pagination.page === entry ? 'page' : undefined
+											}
+											className={`flex size-8 items-center justify-center rounded-md border text-xs font-semibold transition-colors ${
+												pagination.page === entry
+													? 'border-primary bg-primary text-primary-foreground'
+													: 'border-border bg-card text-foreground hover:bg-muted'
+											}`}
+										>
+											{entry}
+										</button>
+									) : (
+										<span
+											key={entry}
+											className="px-1 text-muted-foreground"
+											aria-hidden="true"
+										>
+											…
+										</span>
+									)
+								)}
+								<Button
+									type="button"
+									variant="outline"
+									size="sm"
+									disabled={!pagination.hasNextPage}
+									onClick={() =>
+										setPage((p) => Math.min(pagination.totalPages, p + 1))
+									}
+								>
+									Berikutnya →
+								</Button>
+							</div>
+						</div>
+					</>
 				)}
-
-				<div className="flex flex-wrap items-center justify-between gap-4 border-t border-border px-5 py-3.5 text-xs text-muted-foreground">
-					<p>
-						Menampilkan{' '}
-						<span className="font-semibold text-foreground">
-							{filteredPengaduan.length === 0 ? 0 : startIndex + 1}–{endIndex}
-						</span>{' '}
-						dari {filteredPengaduan.length} entri audit pengaduan
-					</p>
-
-					<div className="flex items-center gap-1.5">
-						<Button
-							type="button"
-							variant="outline"
-							size="sm"
-							disabled={safePage <= 1}
-							onClick={() => setPage((p) => Math.max(1, p - 1))}
-						>
-							← Sebelumnya
-						</Button>
-						{pageNumbers.map((num) => (
-							<button
-								key={num}
-								type="button"
-								onClick={() => setPage(num)}
-								aria-current={safePage === num ? 'page' : undefined}
-								className={`flex size-8 items-center justify-center rounded-md border text-xs font-semibold transition-colors ${
-									safePage === num
-										? 'border-primary bg-primary text-primary-foreground'
-										: 'border-border bg-card text-foreground hover:bg-muted'
-								}`}
-							>
-								{num}
-							</button>
-						))}
-						<Button
-							type="button"
-							variant="outline"
-							size="sm"
-							disabled={safePage >= totalPages}
-							onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-						>
-							Berikutnya →
-						</Button>
-					</div>
-				</div>
 			</div>
 		</div>
 	)

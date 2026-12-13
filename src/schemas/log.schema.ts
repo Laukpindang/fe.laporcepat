@@ -44,7 +44,12 @@ const complaintLogFilterBaseSchema = z.object({
 		.trim()
 		.max(100, 'Nama kecamatan terlalu panjang')
 		.optional(),
-	departmentId: z.string().trim().min(1, 'ID OPD tidak boleh kosong').optional()
+	departmentId: z
+		.string()
+		.trim()
+		.min(1, 'ID OPD tidak boleh kosong')
+		.optional(),
+	ids: z.array(z.string().trim().min(1)).max(200).optional()
 })
 
 export const complaintLogQuerySchema = complaintLogFilterBaseSchema.extend({
@@ -80,6 +85,7 @@ export interface ComplaintLogItem {
 	id: string
 	tiket: string
 	judul: string
+	alamat: string
 	kategori: string
 	kecamatan: string
 	kecamatanId: string
@@ -112,6 +118,7 @@ export interface ComplaintLogsResult {
 	items: ComplaintLogItem[]
 	pagination: ComplaintLogPagination
 	totalArchive: number
+	statusCounts: Record<LogUiStatus, number>
 	filterOptions: ComplaintLogFilterOptions
 }
 

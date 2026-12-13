@@ -105,18 +105,27 @@ interface LogFilterParams {
 	districtId?: string
 	districtName?: string
 	departmentId?: string
+	ids?: string[]
 }
 
 function buildComplaintLogWhere(params: LogFilterParams): {
 	empty: boolean
 	where: Prisma.ComplaintWhereInput
 } {
+	if (params.ids && params.ids.length === 0) {
+		return { empty: true, where: {} }
+	}
+
 	const statusResolution = resolveStatusFilter(params.status)
 	if (statusResolution.kind === 'none') {
 		return { empty: true, where: {} }
 	}
 
 	const conditions: Prisma.ComplaintWhereInput[] = []
+
+	if (params.ids) {
+		conditions.push({ id: { in: params.ids } })
+	}
 
 	if (statusResolution.kind === 'db') {
 		if (statusResolution.status === Status.MENUNGGU) {
@@ -192,6 +201,7 @@ function buildComplaintLogWhere(params: LogFilterParams): {
 const LOG_COMPLAINT_SELECT = {
 	id: true,
 	title: true,
+	address: true,
 	category: true,
 	createdAt: true,
 	districtId: true,
@@ -222,6 +232,7 @@ const LOG_COMPLAINT_SELECT = {
 function mapComplaintToLogItem(row: {
 	id: string
 	title: string
+	address: string
 	category: string
 	createdAt: Date
 	districtId: string
@@ -241,6 +252,7 @@ function mapComplaintToLogItem(row: {
 		id: row.id,
 		tiket: row.id,
 		judul: row.title,
+		alamat: row.address,
 		kategori: row.category,
 		kecamatan: row.district.name,
 		kecamatanId: row.districtId,
@@ -315,6 +327,33 @@ async function fetchFilterOptions(): Promise<ComplaintLogFilterOptions> {
 	}
 }
 
+async function fetchStatusCounts(): Promise<Record<LogUiStatus, number>> {
+	const [grouped, withoutCondition] = await Promise.all([
+		db.complaintCondition.groupBy({
+			by: ['status'],
+			_count: { _all: true }
+		}),
+		db.complaint.count({
+			where: { condition: { is: null } }
+		})
+	])
+
+	const counts: Record<LogUiStatus, number> = {
+		Diterima: withoutCondition,
+		Diverifikasi: 0,
+		Diproses: 0,
+		Selesai: 0,
+		Ditolak: 0
+	}
+
+	for (const group of grouped) {
+		const uiStatus = mapDbStatusToUiStatus(group.status)
+		counts[uiStatus] += group._count._all
+	}
+
+	return counts
+}
+
 export async function getComplaintLogs(
 	input: TComplaintLogQueryInput = {}
 ): Promise<ActionResult<ComplaintLogsResult>> {
@@ -341,7 +380,8 @@ export async function getComplaintLogs(
 		category,
 		districtId,
 		districtName,
-		departmentId
+		departmentId,
+		ids
 	} = parsed.data
 
 	const { empty, where } = buildComplaintLogWhere({
@@ -350,13 +390,15 @@ export async function getComplaintLogs(
 		category,
 		districtId,
 		districtName,
-		departmentId
+		departmentId,
+		ids
 	})
 
 	try {
 		if (empty) {
-			const [totalArchive, filterOptions] = await Promise.all([
+			const [totalArchive, statusCounts, filterOptions] = await Promise.all([
 				db.complaint.count(),
+				fetchStatusCounts(),
 				fetchFilterOptions()
 			])
 
@@ -373,12 +415,13 @@ export async function getComplaintLogs(
 						hasPreviousPage: false
 					},
 					totalArchive,
+					statusCounts,
 					filterOptions
 				}
 			}
 		}
 
-		const [totalItems, totalArchive, initialRows, filterOptions] =
+		const [totalItems, totalArchive, initialRows, statusCounts, filterOptions] =
 			await Promise.all([
 				db.complaint.count({ where }),
 				db.complaint.count(),
@@ -389,6 +432,7 @@ export async function getComplaintLogs(
 					skip: (page - 1) * pageSize,
 					take: pageSize
 				}),
+				fetchStatusCounts(),
 				fetchFilterOptions()
 			])
 
@@ -419,6 +463,7 @@ export async function getComplaintLogs(
 					hasPreviousPage: safePage > 1
 				},
 				totalArchive,
+				statusCounts,
 				filterOptions
 			}
 		}
@@ -454,7 +499,8 @@ export async function getComplaintLogsForExport(
 		category,
 		districtId,
 		districtName,
-		departmentId
+		departmentId,
+		ids
 	} = parsed.data
 
 	const { empty, where } = buildComplaintLogWhere({
@@ -463,7 +509,8 @@ export async function getComplaintLogsForExport(
 		category,
 		districtId,
 		districtName,
-		departmentId
+		departmentId,
+		ids
 	})
 
 	const dateStamp = new Date().toISOString().slice(0, 10)
