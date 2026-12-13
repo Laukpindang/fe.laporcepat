@@ -76,7 +76,7 @@ export const SLA_STANDAR: Record<
 	'Kesehatan & pendidikan': { responsHari: 2, selesaiHari: 14 }
 }
 
-type Pengaduan = {
+export type Pengaduan = {
 	id: string
 	judul: string
 	lokasi: string
