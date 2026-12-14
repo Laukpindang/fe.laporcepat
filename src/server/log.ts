@@ -237,9 +237,9 @@ function mapComplaintToLogItem(row: {
 	category: string
 	createdAt: Date
 	districtId: string
-	departmentId: string
+	departmentId: string | null
 	district: { name: string }
-	department: { name: string }
+	department: { name: string } | null
 	reporter: { name: string }
 	condition: {
 		status: Status
@@ -258,7 +258,7 @@ function mapComplaintToLogItem(row: {
 		kecamatan: row.district.name,
 		kecamatanId: row.districtId,
 		pelapor: row.reporter.name,
-		opd: row.department.name || null,
+		opd: row.department?.name ?? null,
 		opdId: row.departmentId,
 		tanggal: formatWibDateYmd(row.createdAt),
 		createdAt: row.createdAt.toISOString(),

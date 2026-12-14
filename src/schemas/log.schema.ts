@@ -91,7 +91,7 @@ export interface ComplaintLogItem {
 	kecamatanId: string
 	pelapor: string
 	opd: string | null
-	opdId: string
+	opdId: string | null
 	tanggal: string
 	createdAt: string
 	status: LogUiStatus

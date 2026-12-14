@@ -85,9 +85,9 @@ function mapComplaintToSlaRecord(row: {
 	title: string
 	category: string
 	createdAt: Date
-	departmentId: string
+	departmentId: string | null
 	district: { name: string }
-	department: { name: string }
+	department: { name: string } | null
 	condition: {
 		status: Status
 		lastResponseAt: Date | null
@@ -102,7 +102,7 @@ function mapComplaintToSlaRecord(row: {
 		createdAt: row.createdAt,
 		districtName: row.district.name,
 		departmentId: row.departmentId,
-		departmentName: row.department.name,
+		departmentName: row.department?.name ?? null,
 		condition: row.condition
 	}
 }

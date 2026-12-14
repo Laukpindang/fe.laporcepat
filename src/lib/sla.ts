@@ -16,8 +16,8 @@ export interface SlaComplaintRecord {
 	category: string
 	createdAt: Date
 	districtName: string
-	departmentId: string
-	departmentName: string
+	departmentId: string | null
+	departmentName: string | null
 	condition: {
 		status: Status
 		lastResponseAt: Date | null
@@ -316,7 +316,7 @@ export function buildOverdueComplaints(
 				judul: record.title,
 				kategori: record.category,
 				kecamatan: record.districtName,
-				opd: record.departmentName,
+				opd: record.departmentName ?? 'Belum didisposisi',
 				status: getComplaintStatus(record),
 				terlambatHari,
 				createdAt: record.createdAt.toISOString(),
@@ -449,6 +449,7 @@ export function buildSlaMonitoringData(params: {
 
 	const complaintsByDepartment = new Map<string, SlaComplaintRecord[]>()
 	for (const record of currentMonthRecords) {
+		if (!record.departmentId) continue
 		const list = complaintsByDepartment.get(record.departmentId) ?? []
 		list.push(record)
 		complaintsByDepartment.set(record.departmentId, list)
@@ -459,8 +460,11 @@ export function buildSlaMonitoringData(params: {
 		departmentMap.set(department.id, department.name)
 	}
 	for (const record of currentMonthRecords) {
-		if (!departmentMap.has(record.departmentId)) {
-			departmentMap.set(record.departmentId, record.departmentName)
+		if (record.departmentId && !departmentMap.has(record.departmentId)) {
+			departmentMap.set(
+				record.departmentId,
+				record.departmentName ?? 'OPD Tidak Diketahui'
+			)
 		}
 	}
 

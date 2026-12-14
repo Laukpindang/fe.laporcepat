@@ -1,9 +1,16 @@
 'use client'
 
-import { ArrowLeft, Check, CheckCircle2, Info, ShieldCheck, X } from 'lucide-react'
+import {
+	ArrowLeft,
+	Check,
+	CheckCircle2,
+	Info,
+	ShieldCheck,
+	X
+} from 'lucide-react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Field, FieldLabel } from '@/components/ui/field'
@@ -16,23 +23,69 @@ import {
 	SelectValue
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { OPD_OPTIONS } from '@/const/opd'
-import { getAccount, type User } from '@/lib/getAkun'
-import {
-	getPengaduan,
-	initialLaporanPengaduan,
-	type Pengaduan
-} from '@/lib/getPengaduan'
 import { formatShortMonthDate } from '@/lib/utils'
+import {
+	ALASAN_PENOLAKAN_OPTIONS,
+	VERIFIKASI_PRIORITY_UI,
+	type VerifikasiPriorityUi
+} from '@/schemas/verifikasi.schema'
+import {
+	clarifyComplaint,
+	dispatchComplaint,
+	getActiveDepartments,
+	getReporterContact,
+	getVerificationDetail,
+	type ReporterContactData,
+	rejectComplaint,
+	type VerificationDetailData
+} from '@/server/verifikasi'
 
-const PRIORITAS = ['Rendah', 'Normal', 'Tinggi', 'Mendesak'] as const
-const ALASAN_PENOLAKAN = [
-	'Bukan wewenang pemerintah Kabupaten Bandung',
-	'Informasi pengaduan tidak lengkap/jelas',
-	'Laporan duplikat',
-	'Bukti tidak sesuai',
-	'Lainnya'
-] as const
+interface DepartmentOption {
+	id: string
+	code: string
+	name: string
+}
+
+function mapStatusLabel(status: VerificationDetailData['status']): string {
+	switch (status) {
+		case 'MENUNGGU':
+			return 'Diterima'
+		case 'DIPROSES':
+			return 'Diproses'
+		case 'SELESAI':
+			return 'Selesai'
+		case 'DITOLAK':
+			return 'Ditolak'
+	}
+}
+
+function mapDbPriorityToUi(
+	p: VerificationDetailData['prioritas']
+): VerifikasiPriorityUi {
+	switch (p) {
+		case 'RENDAH':
+			return 'Rendah'
+		case 'SEDANG':
+			return 'Sedang'
+		case 'TINGGI':
+			return 'Tinggi'
+		case 'DARURAT':
+			return 'Darurat'
+	}
+}
+
+function formatDateTimeId(iso: string): string {
+	const d = new Date(iso)
+	if (Number.isNaN(d.getTime())) return '-'
+	return d.toLocaleString('id-ID', {
+		day: '2-digit',
+		month: 'short',
+		year: 'numeric',
+		hour: '2-digit',
+		minute: '2-digit',
+		timeZone: 'Asia/Jakarta'
+	})
+}
 
 export default function VerifikasiDetail() {
 	const params = useParams()
@@ -40,73 +93,222 @@ export default function VerifikasiDetail() {
 		Array.isArray(params?.id) ? params.id[0] : params?.id || ''
 	)
 
-	const [lists, setLists] = useState<Pengaduan[]>([])
-	const [accounts, setAccounts] = useState<User[]>([])
+	const [detail, setDetail] = useState<VerificationDetailData | null>(null)
+	const [kontak, setKontak] = useState<ReporterContactData | null>(null)
+	const [departments, setDepartments] = useState<DepartmentOption[]>([])
 	const [loading, setLoading] = useState(true)
+	const [loadError, setLoadError] = useState<string | null>(null)
+	const [submitting, setSubmitting] = useState(false)
 
 	const [decisionTab, setDecisionTab] = useState<'valid' | 'tidak-valid'>('valid')
-	const [disposisiOpd, setDisposisiOpd] = useState<string>(OPD_OPTIONS[0])
-	const [prioritas, setPrioritas] =
-		useState<(typeof PRIORITAS)[number]>('Tinggi')
-	const [alasanTolak, setAlasanTolak] = useState<string>(ALASAN_PENOLAKAN[0])
+	const [departmentId, setDepartmentId] = useState<string>('')
+	const [prioritas, setPrioritas] = useState<VerifikasiPriorityUi>('Sedang')
+	const [alasanTolak, setAlasanTolak] = useState<string>(
+		ALASAN_PENOLAKAN_OPTIONS[0]
+	)
 	const [catatan, setCatatan] = useState('')
-	const [statusOverride, setStatusOverride] = useState<string | null>(null)
 	const [feedback, setFeedback] = useState<{
 		tone: 'success' | 'destructive' | 'info'
 		message: string
 	} | null>(null)
 
-	useEffect(() => {
-		Promise.all([getPengaduan(), getAccount()])
-			.then(([pengaduanData, accountData]) => {
-				setLists(pengaduanData)
-				setAccounts(accountData)
-				const match = pengaduanData.find((p) => p.id === id)
-				if (match?.opd) {
-					setDisposisiOpd(match.opd)
-				}
-			})
-			.catch(console.error)
-			.finally(() => setLoading(false))
+	const loadData = useCallback(async () => {
+		if (!id) return
+		setLoading(true)
+		setLoadError(null)
+
+		try {
+			const [detailRes, kontakRes, opdRes] = await Promise.all([
+				getVerificationDetail(id),
+				getReporterContact(id),
+				getActiveDepartments()
+			])
+
+			if (!detailRes.success) {
+				setLoadError(detailRes.error || 'Gagal memuat detail pengaduan')
+				setLoading(false)
+				return
+			}
+
+			const detailData = detailRes.data
+			setDetail(detailData)
+			setPrioritas(mapDbPriorityToUi(detailData.prioritas))
+
+			if (kontakRes.success) {
+				setKontak(kontakRes.data)
+			}
+
+			if (opdRes.success) {
+				setDepartments(opdRes.data)
+				setDepartmentId(
+					detailData.opdId ?? (opdRes.data.length > 0 ? opdRes.data[0].id : '')
+				)
+			}
+		} catch {
+			setLoadError('Terjadi kesalahan jaringan saat memuat data')
+		} finally {
+			setLoading(false)
+		}
 	}, [id])
 
-	const pengaduan = lists.find((p) => p.id === id) ?? initialLaporanPengaduan
-	const akun = accounts.find((a) => a.id === pengaduan.pelapor)
-	const displayStatus = statusOverride ?? (pengaduan.status || 'Diterima')
+	useEffect(() => {
+		void loadData()
+	}, [loadData])
 
-	const handleApprove = () => {
-		setStatusOverride('Diverifikasi')
-		setFeedback({
-			tone: 'success',
-			message: `Laporan ${id} berhasil diverifikasi dan didisposisikan ke ${disposisiOpd} dengan prioritas ${prioritas}.`
-		})
+	const isFinalized =
+		detail?.status === 'SELESAI' || detail?.status === 'DITOLAK'
+
+	const handleApprove = async () => {
+		if (!departmentId) {
+			setFeedback({
+				tone: 'destructive',
+				message: 'Pilih Instansi / OPD tujuan disposisi terlebih dahulu.'
+			})
+			return
+		}
+		if (catatan.trim().length < 5) {
+			setFeedback({
+				tone: 'destructive',
+				message: 'Tanggapan & instruksi ke OPD minimal 5 karakter.'
+			})
+			return
+		}
+
+		setSubmitting(true)
+		setFeedback(null)
+		try {
+			const res = await dispatchComplaint(id, {
+				departmentId,
+				priority: prioritas,
+				note: catatan.trim()
+			})
+			if (!res.success) {
+				setFeedback({
+					tone: 'destructive',
+					message: res.error || 'Gagal memproses disposisi pengaduan.'
+				})
+				return
+			}
+
+			setCatatan('')
+			setFeedback({
+				tone: 'success',
+				message: `Laporan ${id} berhasil diverifikasi dan didisposisikan ke ${res.data.departmentName ?? 'OPD'} dengan prioritas ${prioritas}.`
+			})
+			await loadData()
+		} catch {
+			setFeedback({
+				tone: 'destructive',
+				message: 'Gagal menghubungi server saat mengirim disposisi.'
+			})
+		} finally {
+			setSubmitting(false)
+		}
 	}
 
-	const handleReject = () => {
-		setStatusOverride('Ditolak')
-		setFeedback({
-			tone: 'destructive',
-			message: `Laporan ${id} ditolak dengan alasan: "${alasanTolak}". Notifikasi dikirim ke pelapor.`
-		})
+	const handleClarification = async () => {
+		if (catatan.trim().length < 5) {
+			setFeedback({
+				tone: 'destructive',
+				message: 'Isi catatan permintaan klarifikasi minimal 5 karakter.'
+			})
+			return
+		}
+
+		setSubmitting(true)
+		setFeedback(null)
+		try {
+			const res = await clarifyComplaint(id, { note: catatan.trim() })
+			if (!res.success) {
+				setFeedback({
+					tone: 'destructive',
+					message: res.error || 'Gagal mengirim permintaan klarifikasi.'
+				})
+				return
+			}
+
+			setCatatan('')
+			setFeedback({
+				tone: 'info',
+				message: `Permintaan klarifikasi untuk tiket ${id} berhasil dicatat dan dikirim.`
+			})
+			await loadData()
+		} catch {
+			setFeedback({
+				tone: 'destructive',
+				message: 'Gagal menghubungi server saat mengirim klarifikasi.'
+			})
+		} finally {
+			setSubmitting(false)
+		}
 	}
 
-	const handleClarification = () => {
-		setFeedback({
-			tone: 'info',
-			message: `Permintaan klarifikasi / foto tambahan untuk tiket ${id} telah dikirim ke pelapor.`
-		})
+	const handleReject = async () => {
+		if (catatan.trim().length < 5) {
+			setFeedback({
+				tone: 'destructive',
+				message: 'Catatan penolakan untuk pelapor minimal 5 karakter.'
+			})
+			return
+		}
+
+		setSubmitting(true)
+		setFeedback(null)
+		try {
+			const res = await rejectComplaint(id, {
+				reason: alasanTolak,
+				description: catatan.trim()
+			})
+			if (!res.success) {
+				setFeedback({
+					tone: 'destructive',
+					message: res.error || 'Gagal menolak pengaduan.'
+				})
+				return
+			}
+
+			setCatatan('')
+			setFeedback({
+				tone: 'destructive',
+				message: `Laporan ${id} ditolak dengan alasan: "${alasanTolak}".`
+			})
+			await loadData()
+		} catch {
+			setFeedback({
+				tone: 'destructive',
+				message: 'Gagal menghubungi server saat menolak laporan.'
+			})
+		} finally {
+			setSubmitting(false)
+		}
 	}
 
+	const displayStatus = detail ? mapStatusLabel(detail.status) : 'Diterima'
 	const statusVariant =
-		displayStatus === 'Ditolak'
+		detail?.status === 'DITOLAK'
 			? 'destructive'
-			: displayStatus === 'Selesai'
+			: detail?.status === 'SELESAI'
 				? 'success'
-				: displayStatus === 'Diproses'
+				: detail?.status === 'DIPROSES'
 					? 'indigo'
-					: displayStatus === 'Diverifikasi'
-						? 'info'
-						: 'amber'
+					: 'amber'
+
+	if (loadError) {
+		return (
+			<div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-8 lg:px-20">
+				<Link
+					href="/petugas?tab=verifikasi"
+					className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+				>
+					<ArrowLeft className="size-3.5" aria-hidden="true" />
+					Kembali ke Antrean Verifikasi
+				</Link>
+				<div className="mt-6 rounded-2xl border border-border bg-card p-8 text-center">
+					<p className="text-sm font-semibold text-destructive">{loadError}</p>
+				</div>
+			</div>
+		)
+	}
 
 	return (
 		<div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-8 lg:px-20">
@@ -126,18 +328,25 @@ export default function VerifikasiDetail() {
 							{id || 'PGD-0000-0000'}
 						</span>
 						<Badge variant={statusVariant}>{displayStatus}</Badge>
-						<Badge variant="tint">Mode Anonim Aktif (Identitas Terlindungi)</Badge>
+						<Badge variant="tint">
+							Akses Terbatas Petugas (OPD / Admin)
+						</Badge>
 					</div>
 
 					<h1 className="mt-2.5 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
 						{loading
 							? 'Memuat detail pengaduan...'
-							: pengaduan.judul || `Pengaduan ${id}`}
+							: detail?.judul || `Pengaduan ${id}`}
 					</h1>
+					{detail?.opd && (
+						<p className="mt-1 text-xs font-medium text-muted-foreground">
+							OPD Tujuan: {detail.opd}
+						</p>
+					)}
 				</div>
 
 				<Badge variant="secondary" className="shrink-0">
-					Tenggat Verifikasi: Sisa 18 Jam Kerja
+					Target SLA Respon: Maks. {detail?.sla.responsHari ?? 2} Hari Kerja
 				</Badge>
 			</div>
 
@@ -165,12 +374,12 @@ export default function VerifikasiDetail() {
 								Uraian Laporan &amp; Lampiran Bukti Warga
 							</h2>
 							<span className="text-xs font-medium text-muted-foreground">
-								Kategori: {pengaduan.kategori || '-'}
+								Kategori: {detail?.kategori || '-'}
 							</span>
 						</div>
 
 						<p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-							{pengaduan.deskripsi ||
+							{detail?.deskripsi ||
 								'Belum ada uraian laporan yang dimuat untuk nomor tiket ini.'}
 						</p>
 
@@ -179,73 +388,78 @@ export default function VerifikasiDetail() {
 								<dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
 									TANGGAL KEJADIAN
 								</dt>
-								<dd className="mt-1 text-xs font-bold text-foreground">
-									{pengaduan.tanggalMasuk
-										? formatShortMonthDate(pengaduan.tanggalMasuk)
+								<dd className="mt-1 text-sm font-semibold text-foreground">
+									{detail?.tanggalKejadian
+										? formatShortMonthDate(detail.tanggalKejadian)
 										: '-'}
 								</dd>
 							</div>
 							<div>
 								<dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-									KECAMATAN
+									KECAMATAN / DESA
 								</dt>
-								<dd className="mt-1 text-xs font-bold text-foreground">
-									Kec. {pengaduan.kecamatan || '-'}
+								<dd className="mt-1 text-sm font-semibold text-foreground">
+									{detail
+										? `${detail.kecamatan}${detail.desa ? ` / ${detail.desa}` : ''}`
+										: '-'}
 								</dd>
 							</div>
 							<div>
 								<dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
 									ALAMAT LOKASI
 								</dt>
-								<dd className="mt-1 text-xs font-bold text-foreground">
-									{pengaduan.alamat || '-'}
+								<dd className="mt-1 text-sm font-semibold text-foreground">
+									{detail?.alamat || '-'}
 								</dd>
 							</div>
 						</dl>
 
-						<div className="mt-4 grid gap-3 sm:grid-cols-3">
-							<div className="flex h-20 flex-col justify-end rounded-xl bg-gov-navy p-3 text-white">
-								<span className="text-xs font-semibold">[IMG] Foto Bukti #1</span>
-								<span className="text-[11px] text-slate-300">
-									Exif GPS Terverifikasi
-								</span>
-							</div>
-							<div className="flex h-20 flex-col justify-end rounded-xl bg-gov-navy p-3 text-white">
-								<span className="text-xs font-semibold">[IMG] Foto Bukti #2</span>
-								<span className="text-[11px] text-slate-300">
-									Area Sekitar Lokasi
-								</span>
-							</div>
-							<div className="flex h-20 flex-col justify-end rounded-xl border border-blue-200 bg-gov-tint-blue p-3 dark:border-blue-900/60 dark:bg-blue-950/40">
-								<span className="text-xs font-bold text-gov-tint-blue-fg dark:text-blue-200">
-									[MAP] Pin Lokasi GIS
-								</span>
-								<span className="text-[11px] text-primary dark:text-blue-300">
-									Kec. {pengaduan.kecamatan || 'Kab. Bandung'}
-								</span>
-							</div>
+						{/* Foto Bukti */}
+						<div className="mt-6">
+							<p className="text-xs font-semibold text-foreground">
+								Lampiran Foto Bukti ({detail?.lampiran.length ?? 0} berkas)
+							</p>
+							{detail && detail.lampiran.length > 0 ? (
+								<div className="mt-3 grid gap-3 sm:grid-cols-3">
+									{detail.lampiran.map((url, idx) => (
+										<a
+											key={url}
+											href={url}
+											target="_blank"
+											rel="noreferrer"
+											className="flex aspect-4/3 items-center justify-center overflow-hidden rounded-xl border border-border bg-muted/40 p-2 text-center text-xs font-medium text-primary hover:underline"
+										>
+											Lampiran Bukti #{idx + 1}
+										</a>
+									))}
+								</div>
+							) : (
+								<p className="mt-2 text-xs text-muted-foreground">
+									Tidak ada foto lampiran yang diunggah pelapor.
+								</p>
+							)}
 						</div>
 					</section>
 
 					{/* Data Pelapor */}
 					<section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
-						<div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
+						<div className="flex flex-wrap items-center justify-between gap-2">
 							<h2 className="text-base font-bold text-foreground">
-								Data Pelapor &amp; Perlindungan Privasi
+								Data Pelapor (Akses Terbatas Petugas)
 							</h2>
-							<Badge variant="tint">
+							<Badge variant="outline" className="gap-1">
 								<ShieldCheck className="size-3" aria-hidden="true" />
-								Terverifikasi NIK / SSO Warga
+								Verified Account
 							</Badge>
 						</div>
 
-						<dl className="mt-4 grid gap-4 sm:grid-cols-3">
+						<dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
 							<div>
 								<dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
 									NAMA PELAPOR
 								</dt>
 								<dd className="mt-1 text-sm font-semibold text-foreground">
-									{akun?.nama ?? 'Warga Terverifikasi'}
+									{kontak?.nama ?? '-'}
 								</dd>
 							</div>
 							<div>
@@ -253,7 +467,7 @@ export default function VerifikasiDetail() {
 									NO. PONSEL / WHATSAPP
 								</dt>
 								<dd className="mt-1 text-sm font-semibold text-foreground">
-									{akun?.nomorPonsel ?? '-'}
+									{kontak?.nomorPonsel ?? '-'}
 								</dd>
 							</div>
 							<div>
@@ -261,7 +475,15 @@ export default function VerifikasiDetail() {
 									EMAIL KONTAK
 								</dt>
 								<dd className="mt-1 truncate text-sm font-semibold text-foreground">
-									{akun?.email ?? '-'}
+									{kontak?.email ?? '-'}
+								</dd>
+							</div>
+							<div>
+								<dt className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+									NIK (TERMASKING)
+								</dt>
+								<dd className="mt-1 font-mono text-sm font-semibold text-foreground">
+									{kontak?.nikMasked ?? '-'}
 								</dd>
 							</div>
 						</dl>
@@ -280,7 +502,7 @@ export default function VerifikasiDetail() {
 								Riwayat Status &amp; Jejak Audit Sistem
 							</h2>
 							<span className="text-xs font-semibold text-primary">
-								3 Tahap Tercatat Otomatis
+								{(detail?.riwayat.length ?? 0) + 1} Catatan Tersimpan
 							</span>
 						</div>
 
@@ -289,40 +511,47 @@ export default function VerifikasiDetail() {
 								<span className="mt-1 size-2.5 shrink-0 rounded-full bg-gov-navy dark:bg-primary" />
 								<div>
 									<p className="text-xs font-bold text-foreground">
-										Laporan Diterima &amp; Tiket Diterbitkan (
-										{pengaduan.tanggalMasuk
-											? formatShortMonthDate(pengaduan.tanggalMasuk)
+										Laporan Diterima (
+										{detail?.tanggalMasuk
+											? formatDateTimeId(detail.tanggalMasuk)
 											: '-'}
 										)
 									</p>
 									<p className="mt-0.5 text-xs text-muted-foreground">
-										Sistem LaporCepat · Pemeriksaan duplikasi otomatis lulus.
+										Sistem LaporCepat · Tiket pengaduan masuk ke antrean
+										verifikasi.
 									</p>
 								</div>
 							</li>
-							<li className="flex items-start gap-3">
-								<span className="mt-1 size-2.5 shrink-0 rounded-full bg-primary" />
-								<div>
-									<p className="text-xs font-bold text-foreground">
-										Kelengkapan Bukti &amp; Koordinat Tervalidasi
-									</p>
-									<p className="mt-0.5 text-xs text-muted-foreground">
-										Otomatis · Foto lampiran &amp; koordinat kecamatan tercatat.
-									</p>
-								</div>
-							</li>
-							<li className="flex items-start gap-3">
-								<span className="mt-1 size-2.5 shrink-0 rounded-full bg-slate-400 dark:bg-slate-500" />
-								<div>
-									<p className="text-xs font-bold text-foreground">
-										Status Terkini: {displayStatus}
-									</p>
-									<p className="mt-0.5 text-xs text-muted-foreground">
-										Verifikator · Menunggu atau tercatat pada panel keputusan
-										disposisi OPD.
-									</p>
-								</div>
-							</li>
+
+							{detail?.riwayat.map((item) => (
+								<li key={item.id} className="flex items-start gap-3">
+									<span className="mt-1 size-2.5 shrink-0 rounded-full bg-primary" />
+									<div>
+										<p className="text-xs font-bold text-foreground">
+											{item.jenisAktivitas} ({formatDateTimeId(item.waktu)})
+										</p>
+										<p className="mt-0.5 text-xs text-muted-foreground">
+											{item.aktor} ({item.aktorRole}) · {item.catatan}
+										</p>
+									</div>
+								</li>
+							))}
+
+							{detail?.penolakan && (
+								<li className="flex items-start gap-3">
+									<span className="mt-1 size-2.5 shrink-0 rounded-full bg-destructive" />
+									<div>
+										<p className="text-xs font-bold text-destructive">
+											Penolakan Aktif: {detail.penolakan.alasan}
+										</p>
+										<p className="mt-0.5 text-xs text-muted-foreground">
+											{detail.penolakan.verifikator} ·{' '}
+											{detail.penolakan.deskripsi}
+										</p>
+									</div>
+								</li>
+							)}
 						</ol>
 					</section>
 				</div>
@@ -332,6 +561,14 @@ export default function VerifikasiDetail() {
 					<h2 className="text-base font-bold text-foreground">
 						Keputusan Verifikasi &amp; Disposisi OPD
 					</h2>
+
+					{isFinalized && (
+						<div className="mt-4 rounded-xl border border-border bg-muted/50 p-3 text-xs font-medium text-muted-foreground">
+							Pengaduan ini sudah berstatus <strong>{displayStatus}</strong>{' '}
+							sehingga tidak dapat didisposisikan, diklarifikasi, atau ditolak
+							lagi.
+						</div>
+					)}
 
 					{/* Mode Toggle */}
 					<div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -370,10 +607,15 @@ export default function VerifikasiDetail() {
 									Instansi / OPD Tujuan Disposisi *
 								</FieldLabel>
 								<Select
-									value={disposisiOpd}
+									items={departments.map((dept) => ({
+										value: dept.id,
+										label: `${dept.name} Kab. Bandung`
+									}))}
+									value={departmentId}
 									onValueChange={(val) => {
-										if (val) setDisposisiOpd(val)
+										if (val) setDepartmentId(val)
 									}}
+									disabled={isFinalized || submitting}
 								>
 									<SelectTrigger
 										id="opd-disposisi"
@@ -383,9 +625,9 @@ export default function VerifikasiDetail() {
 									</SelectTrigger>
 									<SelectContent>
 										<SelectGroup>
-											{OPD_OPTIONS.map((o) => (
-												<SelectItem key={o} value={o}>
-													{o} Kab. Bandung
+											{departments.map((dept) => (
+												<SelectItem key={dept.id} value={dept.id}>
+													{dept.name} Kab. Bandung
 												</SelectItem>
 											))}
 										</SelectGroup>
@@ -398,17 +640,18 @@ export default function VerifikasiDetail() {
 									Tingkat Prioritas Penanganan *
 								</p>
 								<div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-									{PRIORITAS.map((p) => {
+									{VERIFIKASI_PRIORITY_UI.map((p) => {
 										const active = prioritas === p
 										return (
 											<button
 												key={p}
 												type="button"
+												disabled={isFinalized || submitting}
 												onClick={() => setPrioritas(p)}
 												aria-pressed={active}
-												className={`rounded-lg border py-2 text-xs font-semibold transition-colors ${
+												className={`rounded-lg border py-2 text-xs font-semibold transition-colors disabled:opacity-50 ${
 													active
-														? p === 'Mendesak'
+														? p === 'Darurat'
 															? 'border-gov-navy bg-gov-navy text-white dark:border-primary dark:bg-primary'
 															: 'border-primary bg-gov-tint-blue text-gov-tint-blue-fg dark:bg-blue-950/60 dark:text-blue-200'
 														: 'border-border bg-background text-muted-foreground hover:text-foreground'
@@ -428,21 +671,25 @@ export default function VerifikasiDetail() {
 								/>
 								<p>
 									Target SLA Kategori:{' '}
-									<strong>Maks. 2 Hari Respons Awal</strong>. Mode
-									&ldquo;Tidak Valid&rdquo; menyediakan alasan baku sesuai SOP.
+									<strong>
+										Maks. {detail?.sla.responsHari ?? 2} Hari Respons Awal
+									</strong>
+									. Disposisi akan mengubah status laporan menjadi{' '}
+									<strong>Diproses</strong>.
 								</p>
 							</div>
 
 							<Field>
 								<FieldLabel htmlFor="catatan-valid">
-									Tanggapan Resmi &amp; Instruksi ke OPD *
+									Tanggapan Resmi &amp; Instruksi ke OPD / Klarifikasi *
 								</FieldLabel>
 								<Textarea
 									id="catatan-valid"
 									rows={4}
+									disabled={isFinalized || submitting}
 									value={catatan}
 									onChange={(e) => setCatatan(e.target.value)}
-									placeholder="Catatan yang diberikan kepada pelapor dan instruksi tindak lanjut untuk OPD..."
+									placeholder="Catatan disposisi untuk OPD atau permintaan klarifikasi untuk pelapor..."
 									className="bg-background"
 								/>
 							</Field>
@@ -452,15 +699,19 @@ export default function VerifikasiDetail() {
 									type="button"
 									size="lg"
 									className="w-full"
-									onClick={handleApprove}
+									disabled={isFinalized || submitting}
+									onClick={() => void handleApprove()}
 								>
-									Simpan Keputusan &amp; Disposisi ke OPD
+									{submitting
+										? 'Menyimpan...'
+										: 'Simpan Keputusan & Disposisi ke OPD'}
 								</Button>
 								<Button
 									type="button"
 									variant="outline"
 									className="w-full"
-									onClick={handleClarification}
+									disabled={isFinalized || submitting}
+									onClick={() => void handleClarification()}
 								>
 									Minta Klarifikasi / Foto Tambahan ke Warga
 								</Button>
@@ -477,6 +728,7 @@ export default function VerifikasiDetail() {
 									onValueChange={(val) => {
 										if (val) setAlasanTolak(val)
 									}}
+									disabled={isFinalized || submitting}
 								>
 									<SelectTrigger
 										id="alasan-tolak"
@@ -486,7 +738,7 @@ export default function VerifikasiDetail() {
 									</SelectTrigger>
 									<SelectContent>
 										<SelectGroup>
-											{ALASAN_PENOLAKAN.map((o) => (
+											{ALASAN_PENOLAKAN_OPTIONS.map((o) => (
 												<SelectItem key={o} value={o}>
 													{o}
 												</SelectItem>
@@ -503,6 +755,7 @@ export default function VerifikasiDetail() {
 								<Textarea
 									id="catatan-tolak"
 									rows={4}
+									disabled={isFinalized || submitting}
 									value={catatan}
 									onChange={(e) => setCatatan(e.target.value)}
 									placeholder="Jelaskan alasan penolakan dan saran tindak lanjut bagi warga..."
@@ -515,9 +768,10 @@ export default function VerifikasiDetail() {
 								variant="navy"
 								size="lg"
 								className="w-full"
-								onClick={handleReject}
+								disabled={isFinalized || submitting}
+								onClick={() => void handleReject()}
 							>
-								Tolak Pengaduan
+								{submitting ? 'Memproses...' : 'Tolak Pengaduan'}
 							</Button>
 						</div>
 					)}

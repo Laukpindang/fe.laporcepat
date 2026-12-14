@@ -27,6 +27,14 @@ enum Priority {
   DARURAT
 }
 
+enum ActivityType {
+  VERIFIKASI
+  DISPOSISI
+  KLARIFIKASI
+  PENOLAKAN
+  SELESAI
+}
+
 // ==========================================
 // BETTER AUTH
 // ==========================================
@@ -45,6 +53,8 @@ model User {
   accounts        Account[]
   reporterProfile ReporterProfile?
   complaints      Complaint[]
+  histories       ComplaintHistory[]
+  rejections      ComplaintRejection[]
 
   @@unique([email])
   @@map("user")
@@ -169,11 +179,12 @@ model Complaint {
   subDistrictId String      @map("subdistrict_id")
   subDistrict   SubDistrict @relation(fields: [subDistrictId], references: [id])
 
-  departmentId String     @map("department_id")
-  department   Department @relation(fields: [departmentId], references: [id])
+  departmentId String?     @map("department_id")
+  department   Department? @relation(fields: [departmentId], references: [id])
 
   condition ComplaintCondition?
   rejection ComplaintRejection?
+  histories ComplaintHistory[]
 
   @@map("complaints")
 }
@@ -193,13 +204,33 @@ model ComplaintCondition {
 }
 
 model ComplaintRejection {
-  id          String  @id @default(cuid()) @map("id")
-  reason      String  @map("reason")
-  description String  @map("description")
-  isActive    Boolean @default(true) @map("is_active")
+  id          String   @id @default(cuid()) @map("id")
+  reason      String   @map("reason")
+  description String   @map("description")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
 
   complaintId String    @unique @map("complaint_id")
   complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
 
+  verifierId String @map("verifier_id")
+  verifier   User   @relation(fields: [verifierId], references: [id])
+
   @@map("complaint_rejections")
+}
+
+model ComplaintHistory {
+  id           String       @id @default(cuid()) @map("id")
+  activityType ActivityType @map("activity_type")
+  note         String       @map("note")
+  createdAt    DateTime     @default(now()) @map("created_at")
+
+  complaintId String    @map("complaint_id")
+  complaint   Complaint @relation(fields: [complaintId], references: [id], onDelete: Cascade)
+
+  actorId String @map("actor_id")
+  actor   User   @relation(fields: [actorId], references: [id])
+
+  @@index([complaintId, createdAt])
+  @@map("complaint_histories")
 }

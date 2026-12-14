@@ -219,24 +219,26 @@ export async function getComplaintTimeline(
 		}
 
 		if (statusDb === Status.DIPROSES) {
+			const deptName = complaint.department?.name ?? 'OPD terkait'
 			pushStep(
 				'processed',
 				Status.DIPROSES,
 				lastResponseAt ?? complaint.updatedAt,
-				`Didisposisikan dan ditindaklanjuti oleh ${complaint.department.name}.`,
-				complaint.department.name
+				`Didisposisikan dan ditindaklanjuti oleh ${deptName}.`,
+				deptName
 			)
 		}
 
 		if (statusDb === Status.SELESAI) {
+			const deptName = complaint.department?.name ?? 'OPD terkait'
 			const finishedAt = complaint.condition?.finishedAt ?? complaint.updatedAt
 			if (lastResponseAt && lastResponseAt.getTime() < finishedAt.getTime()) {
 				pushStep(
 					'processed',
 					Status.DIPROSES,
 					lastResponseAt,
-					`Didisposisikan dan ditindaklanjuti oleh ${complaint.department.name}.`,
-					complaint.department.name
+					`Didisposisikan dan ditindaklanjuti oleh ${deptName}.`,
+					deptName
 				)
 			}
 
@@ -244,8 +246,8 @@ export async function getComplaintTimeline(
 				'finished',
 				Status.SELESAI,
 				finishedAt,
-				`Penanganan pengaduan diselesaikan oleh ${complaint.department.name}.`,
-				complaint.department.name
+				`Penanganan pengaduan diselesaikan oleh ${deptName}.`,
+				deptName
 			)
 		}
 
@@ -275,7 +277,7 @@ export async function getComplaintTimeline(
 			createdAt: complaint.createdAt,
 			districtName: complaint.district.name,
 			departmentId: complaint.departmentId,
-			departmentName: complaint.department.name,
+			departmentName: complaint.department?.name ?? null,
 			condition: complaint.condition
 		}
 
@@ -298,7 +300,7 @@ export async function getComplaintTimeline(
 				statusTerkini,
 				statusDb,
 				prioritas,
-				opd: complaint.department.name,
+				opd: complaint.department?.name ?? 'Belum didisposisi',
 				kecamatan: complaint.district.name,
 				sla: {
 					batasResponsHari: rule.responsHari,
@@ -495,7 +497,7 @@ export async function getRecentSystemActivities(
 				'verifikasi',
 				item.complaintId,
 				item.lastResponseAt,
-				`${item.complaint.department.name} menindaklanjuti ${item.complaintId}`
+				`${item.complaint.department?.name ?? 'Petugas'} menindaklanjuti ${item.complaintId}`
 			)
 		}
 
@@ -505,7 +507,7 @@ export async function getRecentSystemActivities(
 				'selesai',
 				item.complaintId,
 				item.finishedAt,
-				`${item.complaint.department.name} menyelesaikan ${item.complaintId}`
+				`${item.complaint.department?.name ?? 'Petugas'} menyelesaikan ${item.complaintId}`
 			)
 		}
 
@@ -527,7 +529,7 @@ export async function getRecentSystemActivities(
 				createdAt: row.createdAt,
 				districtName: row.district.name,
 				departmentId: row.departmentId,
-				departmentName: row.department.name,
+				departmentName: row.department?.name ?? null,
 				condition: row.condition
 			}
 			const overdueDays = getOverdueDays(record, now)

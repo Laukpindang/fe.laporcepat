@@ -448,6 +448,16 @@ export default function Verifikasi() {
 					</div>
 
 					<div className="flex flex-wrap items-center gap-2.5">
+						<Button
+							type="button"
+							variant="outline"
+							size="sm"
+							disabled={exporting}
+							onClick={() => void exportCsv()}
+						>
+							<Download className="size-3.5" aria-hidden="true" />
+							{exporting ? 'Mengekspor...' : 'Ekspor CSV'}
+						</Button>
 						<Badge variant="tint">
 							Total Antrean: {data ? `${data.totalArchive} Tiket` : 'Memuat...'}
 						</Badge>
