@@ -1,7 +1,7 @@
 'use client'
 
 import { Printer } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, XAxis } from 'recharts'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -30,17 +30,12 @@ import {
 import { upCaseFirstLetter } from '@/lib/utils'
 import {
 	type ActivityType,
-	aktivitasTerbaru,
+	type AdminDashboardData,
 	type CategoryStat,
 	type DashboardSummaryItem,
 	type DistrictStat,
-	dashboardRingkasan,
-	distribusiStatus,
-	kategoriPengaduan,
-	kecamatanPengaduan,
-	trenSemester,
-	trenSetahun
-} from './adminDummy'
+	getAdminDashboardData
+} from '@/server/admin'
 
 const chartConfig = {
 	masuk: {
@@ -80,7 +75,7 @@ function kpiSubtext(s: DashboardSummaryItem) {
 		case 'aktif':
 			return 'Dalam proses verifikasi & disposisi OPD'
 		case 'selesaiBulanIni':
-			return 'Pengaduan tuntas pada Oktober 2026'
+			return 'Pengaduan tuntas pada bulan berjalan'
 		case 'pengguna':
 			return 'Akun warga, petugas & admin aktif'
 	}
@@ -96,6 +91,42 @@ const activityDotColor: Record<ActivityType, string> = {
 
 export default function AdminDashboard() {
 	const [periode, setPeriode] = useState<'semester' | 'setahun'>('semester')
+	const [dashboardData, setDashboardData] = useState<AdminDashboardData | null>(
+		null
+	)
+	const [memuat, setMemuat] = useState(true)
+	const [error, setError] = useState('')
+
+	useEffect(() => {
+		let active = true
+		getAdminDashboardData()
+			.then((result) => {
+				if (!active) return
+				if (result.success) {
+					setDashboardData(result.data)
+				} else {
+					setError(result.error)
+				}
+			})
+			.catch((err: unknown) => {
+				if (!active) return
+				setError(
+					err instanceof Error
+						? err.message
+						: 'Gagal memuat data dashboard dari database'
+				)
+			})
+			.finally(() => {
+				if (active) setMemuat(false)
+			})
+		return () => {
+			active = false
+		}
+	}, [])
+
+	const ringkasan = dashboardData?.ringkasan ?? []
+	const tren = dashboardData?.trenPengaduan ?? []
+	const trenAktif = periode === 'semester' ? tren.slice(-6) : tren
 
 	return (
 		<div className="space-y-6">
@@ -153,9 +184,23 @@ export default function AdminDashboard() {
 				</div>
 			</div>
 
+			{error && (
+				<div
+					role="alert"
+					className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+				>
+					Gagal memuat data dashboard: {error}
+				</div>
+			)}
+			{memuat && (
+				<output aria-live="polite" className="text-sm text-muted-foreground">
+					Memuat agregasi dashboard dari database...
+				</output>
+			)}
+
 			{/* 4 Executive KPI Cards */}
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-				{dashboardRingkasan.map((s) => {
+				{ringkasan.map((s) => {
 					const badge = kpiBadgeMeta(s)
 					const valueColor =
 						s.id === 'selesaiBulanIni' || s.id === 'pengguna'
@@ -233,10 +278,7 @@ export default function AdminDashboard() {
 						config={chartConfig}
 						className="aspect-auto h-72 w-full"
 					>
-						<BarChart
-							accessibilityLayer
-							data={periode === 'semester' ? trenSemester : trenSetahun}
-						>
+						<BarChart accessibilityLayer data={trenAktif}>
 							<CartesianGrid vertical={false} />
 							<XAxis
 								dataKey="bulan"
@@ -262,18 +304,18 @@ export default function AdminDashboard() {
 				<ProgressCard
 					title="Pengaduan per Kategori"
 					desc="Total sepanjang waktu"
-					kategoriData={kategoriPengaduan}
+					kategoriData={dashboardData?.kategori ?? []}
 				/>
 				<ProgressCard
 					title="Pengaduan per Kecamatan (Top 8)"
 					desc="8 kecamatan tertinggi"
-					kecamatanData={kecamatanPengaduan}
+					kecamatanData={dashboardData?.kecamatan ?? []}
 				/>
 			</div>
 
 			{/* 2-Column Bottom Row */}
 			<div className="grid gap-6 lg:grid-cols-2">
-				<DistributionChart />
+				<DistributionChart data={dashboardData?.distribusiStatus ?? []} />
 
 				<section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
 					<div className="flex items-center justify-between gap-2 border-b border-border pb-4">
@@ -286,7 +328,7 @@ export default function AdminDashboard() {
 					</div>
 
 					<ul className="divide-y divide-border">
-						{aktivitasTerbaru.map((a) => (
+						{dashboardData?.aktivitasTerbaru.map((a) => (
 							<li
 								key={a.id}
 								className="flex flex-col items-start justify-between gap-1.5 py-3.5 text-xs sm:flex-row sm:items-center sm:gap-4"
@@ -311,6 +353,11 @@ export default function AdminDashboard() {
 								</span>
 							</li>
 						))}
+						{!memuat && !dashboardData?.aktivitasTerbaru.length && (
+							<li className="py-6 text-center text-xs text-muted-foreground">
+								Belum ada aktivitas di database.
+							</li>
+						)}
 					</ul>
 				</section>
 			</div>
@@ -336,10 +383,10 @@ function ProgressCard({
 	kecamatanData
 }: ProgressCardProps) {
 	const kategoriMax = kategoriData
-		? Math.max(...kategoriData.map((r) => r.total))
+		? Math.max(1, ...kategoriData.map((r) => r.total))
 		: 0
 	const kecamatanMax = kecamatanData
-		? Math.max(...kecamatanData.map((r) => r.total))
+		? Math.max(1, ...kecamatanData.map((r) => r.total))
 		: 0
 
 	return (
@@ -361,6 +408,11 @@ function ProgressCard({
 						<Progress value={(k.total / kategoriMax) * 100} />
 					</li>
 				))}
+				{kategoriData && kategoriData.length === 0 && (
+					<li className="text-xs text-muted-foreground">
+						Belum ada pengaduan di database.
+					</li>
+				)}
 
 				{kecamatanData?.map((k, index) => (
 					<li key={k.kecamatan} className="space-y-1.5">
@@ -375,28 +427,34 @@ function ProgressCard({
 						<Progress value={(k.total / kecamatanMax) * 100} />
 					</li>
 				))}
+				{kecamatanData && kecamatanData.length === 0 && (
+					<li className="text-xs text-muted-foreground">
+						Belum ada pengaduan di database.
+					</li>
+				)}
 			</ul>
 		</section>
 	)
 }
 
-function DistributionChart() {
-	const data = distribusiStatus
+function DistributionChart({
+	data
+}: {
+	data: AdminDashboardData['distribusiStatus']
+}) {
 	const grandTotal = data.reduce((sum, d) => sum + d.total, 0)
 
 	const statusColor: Record<string, string> = {
 		Selesai: 'bg-gov-navy dark:bg-blue-400',
 		Diproses: 'bg-primary',
-		Diverifikasi: 'bg-blue-400',
-		Diterima: 'bg-slate-400',
+		Menunggu: 'bg-slate-400',
 		Ditolak: 'bg-slate-300 dark:bg-slate-600'
 	}
 
 	const statusTextColor: Record<string, string> = {
 		Selesai: 'text-gov-navy dark:text-blue-300',
 		Diproses: 'text-primary',
-		Diverifikasi: 'text-primary',
-		Diterima: 'text-foreground',
+		Menunggu: 'text-foreground',
 		Ditolak: 'text-muted-foreground'
 	}
 
@@ -422,8 +480,8 @@ function DistributionChart() {
 										<div
 											className={`${statusColor[d.status] ?? 'bg-primary'} h-full transition-opacity hover:opacity-80`}
 											style={{
-												width: `${(d.total / grandTotal) * 100}%`,
-												minWidth: 4
+												width: `${grandTotal === 0 ? 0 : (d.total / grandTotal) * 100}%`,
+												minWidth: d.total > 0 ? 4 : 0
 											}}
 											role="img"
 											aria-label={`${d.status}: ${d.total.toLocaleString('id-ID')}`}
@@ -447,7 +505,10 @@ function DistributionChart() {
 			{/* Status Breakdown Rows */}
 			<ul className="mt-5 space-y-3">
 				{data.map((d) => (
-					<li key={d.status} className="grid grid-cols-[96px_1fr_auto] items-center gap-3 text-xs">
+					<li
+						key={d.status}
+						className="grid grid-cols-[96px_1fr_auto] items-center gap-3 text-xs"
+					>
 						<span
 							className={`font-semibold ${statusTextColor[d.status] ?? 'text-foreground'}`}
 						>
@@ -456,7 +517,7 @@ function DistributionChart() {
 						<div className="h-2 overflow-hidden rounded-full bg-muted">
 							<div
 								className={`h-full rounded-full ${statusColor[d.status] ?? 'bg-primary'}`}
-								style={{ width: `${Math.max(3, d.persen)}%` }}
+								style={{ width: `${d.persen}%` }}
 							/>
 						</div>
 						<span className="tabular-nums text-muted-foreground">

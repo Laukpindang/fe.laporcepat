@@ -1,7 +1,7 @@
 'use client'
 
 import { CheckCircle2, Info, PlusIcon, Search } from 'lucide-react'
-import { type FormEvent, useMemo, useState } from 'react'
+import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -34,7 +34,13 @@ import {
 	TableHeader,
 	TableRow
 } from '@/components/ui/table'
-import { dummyUsers, type User } from '@/const/accounts'
+import type { User } from '@/const/accounts'
+import {
+	getAdminUsers,
+	setAdminUserActive,
+	updateAdminUserRole
+} from '@/server/admin'
+import { registerStaff } from '@/server/auth'
 
 const peranList = ['Masyarakat', 'Petugas', 'Admin'] as const
 
@@ -63,7 +69,8 @@ function getInitials(name: string) {
 }
 
 export default function AdminPengguna() {
-	const [users, setUsers] = useState<User[]>(dummyUsers)
+	const [users, setUsers] = useState<User[]>([])
+	const [memuat, setMemuat] = useState(true)
 	const [cari, setCari] = useState('')
 	const [peran, setPeran] = useState('Semua peran')
 	const [status, setStatus] = useState('Semua status')
@@ -74,8 +81,25 @@ export default function AdminPengguna() {
 	const [newNama, setNewNama] = useState('')
 	const [newEmail, setNewEmail] = useState('')
 	const [newPeran, setNewPeran] = useState('Petugas')
+	const [newPassword, setNewPassword] = useState('')
 
 	const itemsPerPage = 6
+
+	useEffect(() => {
+		let active = true
+		getAdminUsers().then((result) => {
+			if (!active) return
+			if (result.success) {
+				setUsers(result.data)
+			} else {
+				setPesan(result.error)
+			}
+			setMemuat(false)
+		})
+		return () => {
+			active = false
+		}
+	}, [])
 
 	function info(teks: string) {
 		setPesan(teks)
@@ -101,7 +125,14 @@ export default function AdminPengguna() {
 
 	const hitungPeran = (p: string) => users.filter((u) => u.peran === p)
 
-	function ubahPeran(id: number, baru: string) {
+	async function ubahPeran(id: string | number, baru: string) {
+		const role =
+			baru === 'Admin' ? 'ADMIN' : baru === 'Petugas' ? 'OPD' : 'PELAPOR'
+		const result = await updateAdminUserRole({ id: String(id), role })
+		if (!result.success) {
+			info(result.error)
+			return
+		}
 		setUsers((us) => us.map((u) => (u.id === id ? { ...u, peran: baru } : u)))
 		const target = users.find((u) => u.id === id)
 		if (target) {
@@ -109,7 +140,15 @@ export default function AdminPengguna() {
 		}
 	}
 
-	function toggleAktif(u: User) {
+	async function toggleAktif(u: User) {
+		const result = await setAdminUserActive({
+			id: String(u.id),
+			isActive: !u.aktif
+		})
+		if (!result.success) {
+			info(result.error)
+			return
+		}
 		setUsers((us) =>
 			us.map((x) => (x.id === u.id ? { ...x, aktif: !x.aktif } : x))
 		)
@@ -118,23 +157,35 @@ export default function AdminPengguna() {
 		)
 	}
 
-	function tambah(e: FormEvent<HTMLFormElement>) {
+	async function tambah(e: FormEvent<HTMLFormElement>) {
 		e.preventDefault()
-		if (!newNama.trim() || !newEmail.trim()) return
+		if (!newNama.trim() || !newEmail.trim() || newPassword.length < 8) return
 
-		const baru: User = {
-			id: Date.now(),
-			nama: newNama.trim(),
+		const role: 'ADMIN' | 'OPD' = newPeran === 'Admin' ? 'ADMIN' : 'OPD'
+		const result = await registerStaff({
+			name: newNama.trim(),
 			email: newEmail.trim(),
-			peran: newPeran,
-			aktif: true,
-			bergabung: '12 Des 2026'
+			password: newPassword,
+			role
+		})
+		if (!result.success) {
+			info(result.error)
+			return
 		}
 
+		const baru: User = {
+			id: result.data.id,
+			nama: result.data.name,
+			email: result.data.email,
+			peran: result.data.role === 'ADMIN' ? 'Admin' : 'Petugas',
+			aktif: true,
+			bergabung: 'Hari ini'
+		}
 		setUsers((us) => [baru, ...us])
 		setNewNama('')
 		setNewEmail('')
 		setNewPeran('Petugas')
+		setNewPassword('')
 		setModal(false)
 		setPage(1)
 		info(`Pengguna ${baru.nama} berhasil ditambahkan dan undangan terkirim.`)
@@ -222,6 +273,20 @@ export default function AdminPengguna() {
 									</Field>
 
 									<Field>
+										<Label htmlFor="password">Kata Sandi Awal *</Label>
+										<Input
+											id="password"
+											name="password"
+											type="password"
+											value={newPassword}
+											onChange={(e) => setNewPassword(e.target.value)}
+											placeholder="Minimal 8 karakter"
+											minLength={8}
+											required
+										/>
+									</Field>
+
+									<Field>
 										<Label htmlFor="peran">Peran Akses Sistem *</Label>
 										<Select
 											value={newPeran}
@@ -245,7 +310,7 @@ export default function AdminPengguna() {
 										</Select>
 
 										<div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-											{peranList.map((p) => {
+											{peranList.slice(1).map((p) => {
 												const active = newPeran === p
 												return (
 													<button
@@ -436,6 +501,13 @@ export default function AdminPengguna() {
 						</TableRow>
 					</TableHeader>
 					<TableBody>
+						{memuat && (
+							<TableRow>
+								<TableCell className="py-8 text-center" colSpan={5}>
+									Memuat daftar pengguna...
+								</TableCell>
+							</TableRow>
+						)}
 						{activeUsers.map((u) => (
 							<TableRow key={u.id}>
 								<TableCell data-label="Pengguna" className="py-3.5">
