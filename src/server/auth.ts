@@ -102,7 +102,9 @@ export async function registerReporter(
 	}
 }
 
-export async function registerStaff(input: TRegisterStaff) {
+export async function registerStaff(
+	input: TRegisterStaff
+): Promise<AuthOutput> {
 	const session = await auth.api.getSession({
 		headers: await headers()
 	})
@@ -199,9 +201,20 @@ export async function login(input: TLogin): Promise<AuthOutput> {
 				id: true,
 				name: true,
 				email: true,
-				role: true
+				role: true,
+				isActive: true
 			}
 		})
+
+		if (!dbUser?.isActive) {
+			await auth.api.signOut({
+				headers: await headers()
+			})
+			return {
+				success: false,
+				error: 'Akun Anda dinonaktifkan. Hubungi administrator sistem.'
+			}
+		}
 
 		return {
 			success: true,

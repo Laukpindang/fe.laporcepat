@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { authClient } from '@/lib/auth-client'
 import { logout } from '@/server/auth'
 import { GovBrandLockup } from './gov-emblem'
 import { ThemeToggle } from './theme-toggle'
@@ -25,44 +26,32 @@ function HeaderInner() {
 	const pathname = usePathname() || '/'
 	const searchParams = useSearchParams()
 	const router = useRouter()
-	const [logged, setLogged] = useState(false)
-	const [role, setRole] = useState<AuthRole | null>(null)
+	const { data: session, refetch: refetchSession } = authClient.useSession()
 	const [drawerOpen, setDrawerOpen] = useState(false)
 
 	const drawerRef = useRef<HTMLDialogElement>(null)
 	const scrollerRef = useRef<HTMLDivElement>(null)
 	const sheetRef = useRef<HTMLElement>(null)
 
-	useEffect(() => {
-		const syncAuth = () => {
-			const isLogged =
-				Boolean(pathname) &&
-				localStorage.getItem('laporcepat-logged') === 'logged'
-			const storedRole = localStorage.getItem('laporcepat-role')
-			const nextRole: AuthRole | null =
-				storedRole === 'admin' ||
-				storedRole === 'petugas' ||
-				storedRole === 'masyarakat'
-					? storedRole
-					: isLogged
-						? 'masyarakat'
-						: null
-			setLogged(isLogged)
-			setRole(isLogged ? nextRole : null)
-		}
+	const logged = Boolean(session?.user)
+	const role: AuthRole | null = session?.user
+		? session.user.role === 'ADMIN'
+			? 'admin'
+			: session.user.role === 'OPD'
+				? 'petugas'
+				: 'masyarakat'
+		: null
 
-		syncAuth()
-		window.addEventListener('storage', syncAuth)
-		window.addEventListener('laporcepat-auth', syncAuth)
-		return () => {
-			window.removeEventListener('storage', syncAuth)
-			window.removeEventListener('laporcepat-auth', syncAuth)
+	useEffect(() => {
+		if (pathname.startsWith('/admin')) {
+			void refetchSession()
 		}
-	}, [pathname])
+	}, [pathname, refetchSession])
 
 	const handleLogout = async () => {
 		const res = await logout()
 		if (res.success) {
+			await refetchSession()
 			router.push('/login')
 		} else {
 			toast.add({

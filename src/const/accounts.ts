@@ -80,7 +80,7 @@ export const dummyAccounts: Account[] = [
 ]
 
 export type User = {
-	id: number
+	id: string | number
 	nama: string
 	email: string
 	peran: string

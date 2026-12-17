@@ -1,6 +1,10 @@
 import 'dotenv/config'
 import { PrismaPg } from '@prisma/adapter-pg'
 import { hashPassword } from 'better-auth/crypto'
+import { dummyAccounts, dummyUsers } from '../src/const/accounts'
+import { kecamatan } from '../src/const/kecamatan'
+import { OPD_OPTIONS } from '../src/const/opd'
+import { DUMMY_PENGADUAN } from '../src/const/pengaduan'
 import { PrismaClient } from '../src/generated/prisma/client'
 
 const DATABASE_URL = process.env.DATABASE_URL
@@ -11,12 +15,58 @@ if (!DATABASE_URL) {
 const adapter = new PrismaPg(DATABASE_URL)
 const db = new PrismaClient({ adapter })
 
+const legacyDistrictIds: Record<string, string> = {
+	soreang: 'dist-soreang',
+	banjaran: 'dist-banjaran',
+	dayeuhkolot: 'dist-dayeuhkolot',
+	cileunyi: 'dist-cileunyi',
+	majalaya: 'dist-majalaya',
+	rancaekek: 'dist-rancaekek'
+}
+
+function getDistrictId(name: string) {
+	const district = kecamatan.find((item) => item.label === name)
+	if (!district) {
+		throw new Error(`Kecamatan "${name}" tidak ditemukan di const/kecamatan.ts`)
+	}
+	return legacyDistrictIds[district.value] ?? district.value
+}
+
+function parseIndonesianDate(value: string) {
+	const months: Record<string, number> = {
+		Jan: 0,
+		Feb: 1,
+		Mar: 2,
+		Apr: 3,
+		Mei: 4,
+		Jun: 5,
+		Jul: 6,
+		Agu: 7,
+		Sep: 8,
+		Okt: 9,
+		Nov: 10,
+		Des: 11
+	}
+	const match = /^(\d{1,2}) ([A-Za-z]+) (\d{4})$/.exec(value)
+	const month = match ? months[match[2]] : undefined
+	if (!match || month === undefined) {
+		throw new Error(`Tanggal dummy tidak valid: ${value}`)
+	}
+	return new Date(Date.UTC(Number(match[3]), month, Number(match[1]), 5))
+}
+
+function addDays(date: Date, days: number) {
+	return new Date(date.getTime() + days * 86_400_000)
+}
+
 async function upsertUserWithCredential(params: {
 	id: string
 	name: string
 	email: string
 	password: string
 	role: 'PELAPOR' | 'ADMIN' | 'OPD'
+	isActive?: boolean
+	createdAt?: Date
 }) {
 	const hashedPassword = await hashPassword(params.password)
 	const email = params.email.toLowerCase()
@@ -25,7 +75,12 @@ async function upsertUserWithCredential(params: {
 	const user = existing
 		? await db.user.update({
 				where: { id: existing.id },
-				data: { name: params.name, role: params.role }
+				data: {
+					name: params.name,
+					role: params.role,
+					isActive: params.isActive ?? true,
+					...(params.createdAt ? { createdAt: params.createdAt } : {})
+				}
 			})
 		: await db.user.create({
 				data: {
@@ -33,7 +88,9 @@ async function upsertUserWithCredential(params: {
 					name: params.name,
 					email,
 					emailVerified: true,
-					role: params.role
+					role: params.role,
+					isActive: params.isActive ?? true,
+					...(params.createdAt ? { createdAt: params.createdAt } : {})
 				}
 			})
 
@@ -62,14 +119,10 @@ async function upsertUserWithCredential(params: {
 
 async function main() {
 	// 1. Kecamatan (District)
-	const districtsData = [
-		{ id: 'dist-soreang', name: 'Soreang' },
-		{ id: 'dist-banjaran', name: 'Banjaran' },
-		{ id: 'dist-dayeuhkolot', name: 'Dayeuhkolot' },
-		{ id: 'dist-cileunyi', name: 'Cileunyi' },
-		{ id: 'dist-majalaya', name: 'Majalaya' },
-		{ id: 'dist-rancaekek', name: 'Rancaekek' }
-	]
+	const districtsData = kecamatan.map((district) => ({
+		id: legacyDistrictIds[district.value] ?? district.value,
+		name: district.label
+	}))
 	for (const d of districtsData) {
 		await db.district.upsert({
 			where: { id: d.id },
@@ -85,7 +138,19 @@ async function main() {
 		{ id: 'sub-citeureup', name: 'Citeureup' },
 		{ id: 'sub-cileunyi', name: 'Cileunyi Wetan' },
 		{ id: 'sub-majalaya', name: 'Majalaya' },
-		{ id: 'sub-rancaekek', name: 'Rancaekek Kulon' }
+		{ id: 'sub-rancaekek', name: 'Rancaekek Kulon' },
+		...Array.from(
+			new Set(DUMMY_PENGADUAN.map((complaint) => complaint.kecamatan))
+		).map((name) => {
+			const district = kecamatan.find((item) => item.label === name)
+			if (!district) {
+				throw new Error(`Kecamatan "${name}" tidak ditemukan`)
+			}
+			return {
+				id: `sub-demo-${district.value}`,
+				name: `${name} (Area contoh)`
+			}
+		})
 	]
 	for (const sd of subDistrictsData) {
 		await db.subDistrict.upsert({
@@ -96,28 +161,17 @@ async function main() {
 	}
 
 	// 3. OPD (Department)
-	const departmentsData = [
-		{ id: 'dept-pupr', code: 'PUPR', name: 'Dinas PUPR', isActive: true },
-		{
-			id: 'dept-dishub',
-			code: 'DISHUB',
-			name: 'Dinas Perhubungan',
-			isActive: true
-		},
-		{
-			id: 'dept-dlh',
-			code: 'DLH',
-			name: 'Dinas Lingkungan Hidup',
-			isActive: true
-		},
-		{ id: 'dept-dinkes', code: 'DINKES', name: 'Dinas Kesehatan', isActive: true },
-		{
-			id: 'dept-disdik',
-			code: 'DISDIK',
-			name: 'Dinas Pendidikan',
-			isActive: true
-		}
-	]
+	const departmentCodes: Record<(typeof OPD_OPTIONS)[number], string> = {
+		'Dinas PUPR': 'PUPR',
+		'Dinas Perhubungan': 'DISHUB',
+		'Dinas Lingkungan Hidup': 'DLH',
+		'Dinas Kesehatan': 'DINKES',
+		'Dinas Pendidikan': 'DISDIK'
+	}
+	const departmentsData = OPD_OPTIONS.map((name) => {
+		const code = departmentCodes[name]
+		return { id: `dept-${code.toLowerCase()}`, code, name, isActive: true }
+	})
 	for (const dept of departmentsData) {
 		await db.department.upsert({
 			where: { code: dept.code },
@@ -126,7 +180,15 @@ async function main() {
 		})
 	}
 
-	// 4. Akun Petugas & Pelapor
+	// 4. Akun Admin, Petugas & Pelapor
+	await upsertUserWithCredential({
+		id: 'user-admin-1',
+		name: 'Hendra Gunawan',
+		email: 'admin@laporcepat.com',
+		password: 'admin123',
+		role: 'ADMIN'
+	})
+
 	const petugas = await upsertUserWithCredential({
 		id: 'user-petugas-1',
 		name: 'Rina Marlina (Petugas)',
@@ -143,20 +205,58 @@ async function main() {
 		role: 'PELAPOR'
 	})
 
-	await db.reporterProfile.upsert({
-		where: { userId: pelapor.id },
-		update: {
-			nik: '3204010303880003',
-			phoneNumber: '081234567803',
-			districtId: 'dist-banjaran'
-		},
-		create: {
-			userId: pelapor.id,
-			nik: '3204010303880003',
-			phoneNumber: '081234567803',
-			districtId: 'dist-banjaran'
+	for (const [index, account] of dummyAccounts.entries()) {
+		const existingProfile = await db.reporterProfile.findUnique({
+			where: { nik: account.nik },
+			select: { userId: true }
+		})
+		const user =
+			account.email.toLowerCase() === pelapor.email.toLowerCase()
+				? pelapor
+				: existingProfile
+					? await db.user.findUniqueOrThrow({
+							where: { id: existingProfile.userId }
+						})
+					: await upsertUserWithCredential({
+							id: `user-demo-${index + 1}`,
+							name: account.namaLengkap,
+							email: account.email,
+							password: 'pelapor123',
+							role: 'PELAPOR'
+						})
+		const profile = {
+			nik: account.nik,
+			phoneNumber: account.nomorPonsel,
+			districtId: getDistrictId(account.kecamatan)
 		}
-	})
+		await db.reporterProfile.upsert({
+			where: { userId: user.id },
+			update: profile,
+			create: { userId: user.id, ...profile }
+		})
+	}
+
+	for (const [index, user] of dummyUsers.entries()) {
+		await upsertUserWithCredential({
+			id: `user-demo-role-${index + 1}`,
+			name: user.nama,
+			email: user.email,
+			password:
+				user.peran === 'Admin'
+					? 'admin123'
+					: user.peran === 'Petugas'
+						? 'petugas123'
+						: 'pelapor123',
+			role:
+				user.peran === 'Admin'
+					? 'ADMIN'
+					: user.peran === 'Petugas'
+						? 'OPD'
+						: 'PELAPOR',
+			isActive: user.aktif,
+			createdAt: parseIndonesianDate(user.bergabung)
+		})
+	}
 
 	// 5. Contoh Pengaduan
 	const complaintsData = [
@@ -296,18 +396,120 @@ async function main() {
 		})
 	}
 
+	const mockStatusMap = {
+		Diterima: 'MENUNGGU',
+		Diverifikasi: 'MENUNGGU',
+		Diproses: 'DIPROSES',
+		Selesai: 'SELESAI',
+		Ditolak: 'DITOLAK'
+	} as const
+	const departmentIdByMockName: Record<string, string> = {
+		'Dinas PUTR': 'dept-pupr',
+		'Dinas Perhubungan': 'dept-dishub',
+		'Dinas Lingkungan Hidup': 'dept-dlh',
+		'Dinas Kesehatan': 'dept-dinkes',
+		'Dinas Pendidikan': 'dept-disdik'
+	}
+
+	for (const mock of DUMMY_PENGADUAN) {
+		const createdAt = parseIndonesianDate(mock.tanggal)
+		const district = kecamatan.find((item) => item.label === mock.kecamatan)
+		if (!district) {
+			throw new Error(`Kecamatan "${mock.kecamatan}" tidak ditemukan`)
+		}
+		const status = mockStatusMap[mock.status]
+		const departmentId = departmentIdByMockName[mock.opd] ?? null
+		const finishedAt =
+			status === 'SELESAI' || status === 'DITOLAK'
+				? addDays(createdAt, 2)
+				: null
+		const lastResponseAt =
+			status === 'MENUNGGU' && mock.status === 'Diterima'
+				? null
+				: addDays(createdAt, 1)
+
+		await db.complaint.upsert({
+			where: { id: mock.id },
+			update: {
+				category: mock.kategori,
+				title: mock.judul,
+				address: mock.lokasi,
+				incidentDate: createdAt,
+				createdAt,
+				reporterId: pelapor.id,
+				districtId: getDistrictId(mock.kecamatan),
+				subDistrictId: `sub-demo-${district.value}`,
+				departmentId
+			},
+			create: {
+				id: mock.id,
+				category: mock.kategori,
+				title: mock.judul,
+				description: `Data contoh untuk laporan: ${mock.judul}.`,
+				address: mock.lokasi,
+				incidentDate: createdAt,
+				createdAt,
+				attachmentUrls: [],
+				reporterId: pelapor.id,
+				districtId: getDistrictId(mock.kecamatan),
+				subDistrictId: `sub-demo-${district.value}`,
+				departmentId
+			}
+		})
+
+		await db.complaintCondition.upsert({
+			where: { complaintId: mock.id },
+			update: {
+				status,
+				priority: 'SEDANG',
+				createdAt,
+				lastResponseAt,
+				finishedAt
+			},
+			create: {
+				complaintId: mock.id,
+				status,
+				priority: 'SEDANG',
+				createdAt,
+				lastResponseAt,
+				finishedAt
+			}
+		})
+
+		if (status === 'DITOLAK') {
+			await db.complaintRejection.upsert({
+				where: { complaintId: mock.id },
+				update: {
+					reason: 'Data contoh penolakan',
+					description: `Alasan penolakan untuk laporan "${mock.judul}".`,
+					isActive: true,
+					verifierId: petugas.id
+				},
+				create: {
+					complaintId: mock.id,
+					reason: 'Data contoh penolakan',
+					description: `Alasan penolakan untuk laporan "${mock.judul}".`,
+					isActive: true,
+					verifierId: petugas.id
+				}
+			})
+		}
+	}
+
 	await db.complaintRejection.upsert({
 		where: { complaintId: 'PGD-2610-0140' },
 		update: {
 			reason: 'Bukan wewenang pemerintah Kabupaten Bandung',
-			description: 'Ruas jalan tol merupakan kewenangan pengelola jalan tol/pusat.',
+			description:
+				'Ruas jalan tol merupakan kewenangan pengelola jalan tol/pusat.',
 			isActive: true,
 			verifierId: petugas.id
 		},
 		create: {
 			complaintId: 'PGD-2610-0140',
 			reason: 'Bukan wewenang pemerintah Kabupaten Bandung',
-			description: 'Ruas jalan tol merupakan kewenangan pengelola jalan tol/pusat.',
+			description:
+				'Ruas jalan tol merupakan kewenangan pengelola jalan tol/pusat.',
 			isActive: true,
 			verifierId: petugas.id
 		}
