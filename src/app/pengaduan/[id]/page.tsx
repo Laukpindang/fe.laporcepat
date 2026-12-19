@@ -3,101 +3,12 @@
 import { Check, Printer } from 'lucide-react'
 import Link from 'next/link'
 import { useParams } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-
-const dataPengaduan = {
-	'PGD-2610-0142': {
-		judul: 'Lampu jalan padam di Jl. Raya Soreang',
-		kategori: 'Penerangan jalan',
-		status: 'Diproses',
-		tanggalLapor: '19 Okt 2026, 08:14',
-		tanggalKejadian: '12 Okt 2026',
-		kecamatan: 'Soreang',
-		desa: 'Pamekaran',
-		alamat: 'Jl. Raya Soreang, depan Kantor Pos',
-		uraian:
-			'Sudah sekitar satu minggu lima lampu jalan berturut-turut padam. Kondisi jalan sangat gelap pada malam hari dan membahayakan pengendara serta pejalan kaki, terutama di sekitar penyeberangan.',
-		opd: 'Dinas Perhubungan',
-		sla: { batasHari: 7, terpakai: 5 },
-		foto: 3,
-		timeline: [
-			{
-				status: 'Diterima',
-				waktu: '19 Okt 2026, 08:14',
-				catatan:
-					'Laporan Anda diterima sistem dengan nomor tiket PGD-2610-0142.'
-			},
-			{
-				status: 'Diverifikasi',
-				waktu: '19 Okt 2026, 13:40',
-				catatan: 'Laporan dinyatakan valid. Lokasi dan foto bukti sesuai.'
-			},
-			{
-				status: 'Diproses',
-				waktu: '20 Okt 2026, 09:05',
-				catatan:
-					'Didisposisikan ke Dinas Perhubungan. Tim teknis dijadwalkan survei lokasi.'
-			}
-		],
-		tanggapan: {
-			petugas: 'Petugas Verifikasi',
-			waktu: '20 Okt 2026, 09:05',
-			isi: 'Terima kasih atas laporannya. Laporan telah kami teruskan ke Dinas Perhubungan dan akan ditindaklanjuti dalam waktu 7 hari kerja.'
-		}
-	},
-	'PGD-2610-0133': {
-		judul: 'Taman kota rusak, bangku patah',
-		kategori: 'Taman & ruang terbuka',
-		status: 'Selesai',
-		tanggalLapor: '12 Okt 2026, 16:02',
-		tanggalKejadian: '10 Okt 2026',
-		kecamatan: 'Cileunyi',
-		desa: 'Cileunyi Wetan',
-		alamat: 'Taman Kota Cileunyi',
-		uraian:
-			'Tiga bangku taman patah dan salah satunya berpaku mencuat sehingga berbahaya bagi anak-anak.',
-		opd: 'Dinas Lingkungan Hidup',
-		sla: { batasHari: 7, terpakai: 4 },
-		foto: 2,
-		timeline: [
-			{
-				status: 'Diterima',
-				waktu: '12 Okt 2026, 16:02',
-				catatan: 'Laporan Anda diterima sistem.'
-			},
-			{
-				status: 'Diverifikasi',
-				waktu: '13 Okt 2026, 10:20',
-				catatan: 'Laporan dinyatakan valid.'
-			},
-			{
-				status: 'Diproses',
-				waktu: '13 Okt 2026, 14:00',
-				catatan: 'Didisposisikan ke Dinas Lingkungan Hidup.'
-			},
-			{
-				status: 'Selesai',
-				waktu: '16 Okt 2026, 11:30',
-				catatan: 'Bangku telah diperbaiki dan diganti. Pekerjaan selesai.'
-			}
-		],
-		tanggapan: {
-			petugas: 'Dinas Lingkungan Hidup',
-			waktu: '16 Okt 2026, 11:30',
-			isi: 'Tiga bangku taman sudah diganti dengan yang baru. Terima kasih telah membantu menjaga fasilitas umum.'
-		}
-	}
-}
-
-const contohDefault = {
-	...dataPengaduan['PGD-2610-0142'],
-	judul: 'Contoh pengaduan fasilitas umum',
-	kategori: 'Jalan & jembatan',
-	status: 'Diverifikasi',
-	timeline: dataPengaduan['PGD-2610-0142'].timeline.slice(0, 2),
-	tanggapan: null
-}
+import { Button, buttonVariants } from '@/components/ui/button'
+import { formatTanggal, formatWaktu } from '@/lib/format-waktu'
+import type { ComplaintDetail } from '@/schemas/pengaduan.schema'
+import { getComplaintDetail } from '@/server/pengaduan'
 
 const urutan = ['Diterima', 'Diverifikasi', 'Diproses', 'Selesai']
 
@@ -113,7 +24,8 @@ const titik = {
 	Diverifikasi: 'bg-info',
 	Diproses: 'bg-warning',
 	Selesai: 'bg-success',
-	Ditolak: 'bg-destructive'
+	Ditolak: 'bg-destructive',
+	Klarifikasi: 'bg-info'
 }
 
 function statusBadgeVariant(status: string) {
@@ -137,17 +49,68 @@ export default function DetailPengaduanPage() {
 	const params = useParams()
 	const id = decodeURIComponent(
 		Array.isArray(params?.id) ? params.id[0] : params?.id || ''
-	) as keyof typeof dataPengaduan
-	const displayId = id || 'PGD-0000-0000'
-	const p = dataPengaduan[id] ?? contohDefault
-
-	const idxAktif = urutan.indexOf(p.status)
-	const persenSla = Math.min(
-		100,
-		Math.round((p.sla.terpakai / p.sla.batasHari) * 100)
 	)
-	const sisaHari = Math.max(0, p.sla.batasHari - p.sla.terpakai)
-	const fotoNumbers = Array.from({ length: p.foto }, (_, i) => i + 1)
+	const [p, setP] = useState<ComplaintDetail | null>(null)
+	const [loading, setLoading] = useState(true)
+	const [error, setError] = useState('')
+
+	useEffect(() => {
+		let cancelled = false
+		setLoading(true)
+		getComplaintDetail(id).then((res) => {
+			if (cancelled) return
+			setLoading(false)
+			if (res.success) {
+				setP(res.data)
+				setError('')
+			} else {
+				setP(null)
+				setError(res.error)
+			}
+		})
+		return () => {
+			cancelled = true
+		}
+	}, [id])
+
+	if (loading || !p) {
+		return (
+			<div className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col items-center justify-center px-4 py-16 text-center sm:px-8 lg:px-20">
+				{loading ? (
+					<p className="text-sm text-muted-foreground">
+						Memuat detail pengaduan...
+					</p>
+				) : (
+					<>
+						<p className="font-mono text-sm font-semibold text-primary">{id}</p>
+						<h1 className="mt-2 text-xl font-bold text-foreground">
+							{error || 'Pengaduan tidak ditemukan'}
+						</h1>
+						<p className="mt-1.5 text-sm text-muted-foreground">
+							Periksa kembali nomor tiket Anda.
+						</p>
+						<Link
+							href="/#lacak"
+							className={buttonVariants({ className: 'mt-5' })}
+						>
+							Lacak Pengaduan Lain
+						</Link>
+					</>
+				)}
+			</div>
+		)
+	}
+
+	const displayId = p.id
+	const idxAktif = urutan.indexOf(p.status)
+	const persenSla = p.sla
+		? Math.min(
+				100,
+				p.sla.batasHari > 0
+					? Math.round((p.sla.terpakaiHari / p.sla.batasHari) * 100)
+					: 100
+			)
+		: 0
 
 	return (
 		<div className="mx-auto w-full max-w-[1440px] px-4 py-10 sm:px-8 lg:px-20">
@@ -160,9 +123,15 @@ export default function DetailPengaduanPage() {
 					Beranda
 				</Link>
 				<span aria-hidden="true">/</span>
-				<Link href="/pengaduan" className="hover:text-foreground">
-					Pengaduan Saya
-				</Link>
+				{p.isOwner ? (
+					<Link href="/pengaduan" className="hover:text-foreground">
+						Pengaduan Saya
+					</Link>
+				) : (
+					<Link href="/#lacak" className="hover:text-foreground">
+						Lacak Pengaduan
+					</Link>
+				)}
 				<span aria-hidden="true">/</span>
 				<span className="font-mono font-medium text-foreground">
 					{displayId}
@@ -176,13 +145,14 @@ export default function DetailPengaduanPage() {
 						<span className="rounded-md bg-gov-navy px-2.5 py-1 font-mono text-xs font-bold text-white">
 							{displayId}
 						</span>
-						<Badge variant="info">Mode Anonim</Badge>
+						{p.anonim && <Badge variant="info">Mode Anonim</Badge>}
 					</div>
 					<h1 className="mt-2.5 text-2xl font-bold leading-tight tracking-tight text-foreground sm:text-3xl">
 						{p.judul}
 					</h1>
 					<p className="mt-1.5 text-xs text-muted-foreground">
-						{p.kategori} · Dilaporkan {p.tanggalLapor} WIB
+						{p.kategori} · Dilaporkan {formatWaktu(p.tanggalMasuk)} WIB · Pelapor:{' '}
+						{p.pelapor}
 					</p>
 				</div>
 
@@ -206,7 +176,9 @@ export default function DetailPengaduanPage() {
 			<div className="mt-6 rounded-2xl border border-border bg-card p-5 shadow-xs sm:p-6">
 				<ol className="grid grid-cols-1 gap-4 sm:grid-cols-4">
 					{urutan.map((s, i) => {
-						const timelineEntry = p.timeline.find((t) => t.status === s)
+						const timelineEntry = [...p.linimasa]
+							.reverse()
+							.find((t) => t.status === s)
 						const completed =
 							p.status === 'Ditolak'
 								? i === 0
@@ -254,10 +226,12 @@ export default function DetailPengaduanPage() {
 									</p>
 									<p className="mt-0.5 text-[11px] text-muted-foreground">
 										{timelineEntry
-											? timelineEntry.waktu
-											: current
-												? 'Sedang berjalan'
-												: 'Menunggu'}
+											? formatWaktu(timelineEntry.waktu)
+											: completed
+												? '—'
+												: current
+													? 'Sedang berjalan'
+													: 'Menunggu'}
 									</p>
 								</div>
 							</li>
@@ -276,7 +250,7 @@ export default function DetailPengaduanPage() {
 							Uraian Pengaduan
 						</h2>
 						<p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-							{p.uraian}
+							{p.deskripsi}
 						</p>
 
 						<dl className="mt-6 grid gap-5 border-t border-border pt-5 sm:grid-cols-2">
@@ -285,7 +259,7 @@ export default function DetailPengaduanPage() {
 									TANGGAL KEJADIAN
 								</dt>
 								<dd className="mt-1 text-sm font-semibold text-foreground">
-									{p.tanggalKejadian}
+									{formatTanggal(p.tanggalKejadian)}
 								</dd>
 							</div>
 							<div>
@@ -318,27 +292,41 @@ export default function DetailPengaduanPage() {
 					{/* Foto Bukti Lampiran */}
 					<section className="rounded-2xl border border-border bg-card p-6 shadow-xs">
 						<h2 className="text-base font-bold text-foreground">
-							Foto Bukti Lampiran ({p.foto} Foto)
+							Foto Bukti Lampiran ({p.lampiran.length} Foto)
 						</h2>
-						<div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
-							{fotoNumbers.map((num) => (
-								<div
-									key={`foto-bukti-${num}`}
-									className="flex aspect-4/3 flex-col items-start justify-end rounded-xl border border-border bg-gov-navy p-3 text-white"
-								>
-									<span className="font-mono text-[11px] text-slate-300">
-										foto_bukti_{num}.jpg
-									</span>
-								</div>
-							))}
-						</div>
+						{p.lampiran.length === 0 ? (
+							<p className="mt-2 text-sm text-muted-foreground">
+								Tidak ada foto bukti yang dilampirkan.
+							</p>
+						) : (
+							<div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+								{p.lampiran.map((url, i) => (
+									<a
+										key={url}
+										href={url}
+										target="_blank"
+										rel="noreferrer"
+										className="block aspect-4/3 overflow-hidden rounded-xl border border-border bg-muted"
+									>
+										<picture>
+											<img
+												src={url}
+												alt={`Foto bukti ${i + 1}`}
+												className="h-full w-full object-cover"
+											/>
+										</picture>
+									</a>
+								))}
+							</div>
+						)}
 					</section>
 
 					{/* Tanggapan Resmi Petugas */}
 					{p.tanggapan ? (
 						<section className="rounded-2xl border border-blue-200 bg-blue-50/70 p-6 dark:border-blue-900/60 dark:bg-blue-950/30">
 							<p className="text-[11px] font-bold uppercase tracking-wider text-primary">
-								TANGGAPAN RESMI {p.tanggapan.petugas} · {p.tanggapan.waktu} WIB
+								TANGGAPAN RESMI {p.tanggapan.petugas} ·{' '}
+								{formatWaktu(p.tanggapan.waktu)} WIB
 							</p>
 							<p className="mt-2.5 text-sm leading-relaxed text-foreground">
 								{p.tanggapan.isi}
@@ -365,21 +353,30 @@ export default function DetailPengaduanPage() {
 							OPD PENANGGUNG JAWAB
 						</p>
 						<h2 className="mt-1.5 text-base font-bold text-foreground">
-							{p.opd} Kab. Bandung
+							{p.opd ? `${p.opd} Kab. Bandung` : 'Belum didisposisi'}
 						</h2>
 
-						{p.status === 'Selesai' ? (
+						{!p.sla ? (
+							<p className="mt-4 text-xs text-muted-foreground">
+								Standar SLA untuk kategori ini belum tersedia.
+							</p>
+						) : p.status === 'Ditolak' ? (
+							<p className="mt-4 rounded-xl border border-border bg-muted/40 px-4 py-3 text-xs font-semibold text-muted-foreground">
+								Pengaduan ditutup karena ditolak verifikator.
+							</p>
+						) : p.status === 'Selesai' ? (
 							<p className="mt-4 rounded-xl border border-blue-200 bg-gov-tint-blue px-4 py-3 text-xs font-semibold text-gov-tint-blue-fg dark:border-blue-900/60 dark:bg-blue-950/50 dark:text-blue-200">
-								Diselesaikan dalam {p.sla.terpakai} dari {p.sla.batasHari} hari
-								kerja.
+								Diselesaikan dalam {p.sla.terpakaiHari} dari {p.sla.batasHari}{' '}
+								hari kerja ({p.sla.label}).
 							</p>
 						) : (
 							<>
 								<div className="mt-5 flex items-center justify-between text-xs">
 									<span className="text-muted-foreground">Sisa Waktu SLA</span>
-									<span className="font-bold text-primary">
-										{sisaHari} hari lagi ({p.sla.terpakai}/{p.sla.batasHari}{' '}
-										hari)
+									<span
+										className={`font-bold ${p.sla.terlambatHari > 0 ? 'text-destructive' : 'text-primary'}`}
+									>
+										{p.sla.label} ({p.sla.terpakaiHari}/{p.sla.batasHari} hari)
 									</span>
 								</div>
 								<div className="mt-2.5 h-2 overflow-hidden rounded-full bg-muted">
@@ -403,9 +400,9 @@ export default function DetailPengaduanPage() {
 							Linimasa Status Penanganan
 						</h2>
 						<ol className="mt-5">
-							{[...p.timeline].reverse().map((t, i, arr) => (
+							{[...p.linimasa].reverse().map((t, i, arr) => (
 								<li
-									key={t.status + t.waktu}
+									key={t.id}
 									className="relative pb-6 pl-6 last:pb-0"
 								>
 									{i < arr.length - 1 && (
@@ -423,7 +420,7 @@ export default function DetailPengaduanPage() {
 											{t.status}
 										</p>
 										<p className="text-[11px] text-muted-foreground">
-											{t.waktu}
+											{formatWaktu(t.waktu)}
 										</p>
 									</div>
 									<p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
