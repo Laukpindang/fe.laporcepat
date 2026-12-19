@@ -13,6 +13,7 @@ import Link from 'next/link'
 import {
 	type ChangeEvent,
 	type FormEvent,
+	useEffect,
 	useRef,
 	useState
 } from 'react'
@@ -30,16 +31,27 @@ import {
 	SelectValue
 } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
-import { kecamatan } from '@/const/kecamatan'
+import { hariIniYmd } from '@/lib/format-waktu'
+import type { CreateComplaintResult } from '@/schemas/pengaduan.schema'
 import {
-	KATEGORI_OPD_MAP,
-	KATEGORI_PELAPORAN_ICON,
-	type PengaduanKategori,
-	SLA_STANDAR
-} from '@/const/pengaduan'
+	ALLOWED_MIME_TO_EXT,
+	MAX_FILE_SIZE_BYTES,
+	MAX_FILES
+} from '@/schemas/upload.schema'
+import { createComplaint } from '@/server/pengaduan'
+import {
+	getKategoriList,
+	getKecamatanList,
+	getKelurahanByKecamatan,
+	type KategoriOption,
+	type KecamatanOption,
+	type KelurahanOption
+} from '@/server/referensi'
+import { createComplaintSignedUploadUrls } from '@/server/upload'
 
-const MAKS_UPLOAD_FOTO = 4
-const MAKS_UPLOAD_MB = 5
+const MAKS_UPLOAD_FOTO = MAX_FILES
+const MAKS_UPLOAD_MB = MAX_FILE_SIZE_BYTES / (1024 * 1024)
+const OPD_BELUM_DITENTUKAN = 'Ditentukan petugas saat verifikasi'
 
 type Foto = {
 	file: File
@@ -47,32 +59,92 @@ type Foto = {
 }
 
 export default function PengaduanBaruPage() {
-	const [pilih, setPilih] = useState('Penerangan jalan')
+	const [kategoriList, setKategoriList] = useState<KategoriOption[]>([])
+	const [kecamatanList, setKecamatanList] = useState<KecamatanOption[]>([])
+	const [kelurahanList, setKelurahanList] = useState<KelurahanOption[]>([])
+	const [pilih, setPilih] = useState('')
 	const [judul, setJudul] = useState('')
 	const [deskripsi, setDeskripsi] = useState('')
-	const [kecamatanPilih, setKecamatanPilih] = useState('Soreang')
+	const [kecamatanPilih, setKecamatanPilih] = useState('')
 	const [desa, setDesa] = useState('')
 	const [alamat, setAlamat] = useState('')
-	const [tanggalKejadian, setTanggalKejadian] = useState('2026-12-11')
+	const [tanggalKejadian, setTanggalKejadian] = useState('')
+	const [hariIni, setHariIni] = useState('')
 	const [foto, setFoto] = useState<Foto[]>([])
 	const [anonim, setAnonim] = useState(true)
 	const [pernyataan, setPernyataan] = useState(true)
 	const [errorDetail, setErrorDetail] = useState('')
-	const [uploaded, setUploaded] = useState(false)
+	const [submitting, setSubmitting] = useState(false)
+	const [hasil, setHasil] = useState<CreateComplaintResult | null>(null)
 	const inputFoto = useRef<HTMLInputElement>(null)
 
-	const slaInfo = SLA_STANDAR[pilih as PengaduanKategori] ?? {
-		responsHari: 2,
-		selesaiHari: 14
+	useEffect(() => {
+		const today = hariIniYmd()
+		setHariIni(today)
+		setTanggalKejadian(today)
+	}, [])
+
+	useEffect(() => {
+		let cancelled = false
+		Promise.all([getKategoriList(), getKecamatanList()]).then(
+			([kategoriRes, kecamatanRes]) => {
+				if (cancelled) return
+				if (!kategoriRes.success || !kecamatanRes.success) {
+					setErrorDetail(
+						!kategoriRes.success
+							? kategoriRes.error
+							: !kecamatanRes.success
+								? kecamatanRes.error
+								: ''
+					)
+					return
+				}
+				setKategoriList(kategoriRes.data)
+				setKecamatanList(kecamatanRes.data)
+				const dariUrl = new URLSearchParams(window.location.search).get(
+					'kategori'
+				)
+				const awal =
+					kategoriRes.data.find((k) => k.id === dariUrl) ?? kategoriRes.data[0]
+				if (awal) setPilih(awal.id)
+			}
+		)
+		return () => {
+			cancelled = true
+		}
+	}, [])
+
+	useEffect(() => {
+		setDesa('')
+		setKelurahanList([])
+		if (!kecamatanPilih) return
+		let cancelled = false
+		getKelurahanByKecamatan(kecamatanPilih).then((res) => {
+			if (cancelled) return
+			if (res.success) {
+				setKelurahanList(res.data)
+			} else {
+				setErrorDetail(res.error)
+			}
+		})
+		return () => {
+			cancelled = true
+		}
+	}, [kecamatanPilih])
+
+	const kategoriAktif = kategoriList.find((k) => k.id === pilih) ?? null
+	const slaInfo = {
+		responsHari: kategoriAktif?.slaResponsHari ?? '-',
+		selesaiHari: kategoriAktif?.slaSelesaiHari ?? '-'
 	}
-	const opdTujuan = KATEGORI_OPD_MAP[pilih] ?? 'Diskominfo / OPD Terkait'
+	const opdTujuan = kategoriAktif?.defaultOpd ?? OPD_BELUM_DITENTUKAN
 
 	function tambahFoto(e: ChangeEvent<HTMLInputElement>) {
 		setErrorDetail('')
 		const baru: Foto[] = []
 		for (const file of Array.from(e.target.files || [])) {
-			if (!file.type.startsWith('image/')) {
-				setErrorDetail('Hanya file gambar yang diperbolehkan.')
+			if (!(file.type in ALLOWED_MIME_TO_EXT)) {
+				setErrorDetail('Format foto harus JPG, PNG, atau WEBP.')
 				continue
 			}
 			if (file.size > MAKS_UPLOAD_MB * 1024 * 1024) {
@@ -97,9 +169,35 @@ export default function PengaduanBaruPage() {
 		setFoto((prev) => prev.filter((_, idx) => idx !== i))
 	}
 
-	function onSubmit(e: FormEvent<HTMLFormElement>) {
+	async function unggahFoto(): Promise<string[]> {
+		if (foto.length === 0) return []
+		const signed = await createComplaintSignedUploadUrls(
+			foto.map((f) => ({
+				name: crypto.randomUUID(),
+				type: f.file.type,
+				size: f.file.size
+			}))
+		)
+		if (!signed.success) throw new Error(signed.error)
+
+		return Promise.all(
+			signed.data.map(async (item, i) => {
+				const body = new FormData()
+				body.append('cacheControl', '3600')
+				body.append('', foto[i].file)
+				const res = await fetch(item.signedUrl, { method: 'PUT', body })
+				if (!res.ok) {
+					throw new Error(`Gagal mengunggah foto bukti ${i + 1}`)
+				}
+				return item.publicUrl
+			})
+		)
+	}
+
+	async function onSubmit(e: FormEvent<HTMLFormElement>) {
 		e.preventDefault()
 		setErrorDetail('')
+		if (submitting) return
 
 		if (!pilih) {
 			setErrorDetail('Pilih kategori fasilitas terlebih dahulu.')
@@ -113,7 +211,7 @@ export default function PengaduanBaruPage() {
 			setErrorDetail('Uraian & kronologi masalah minimal 20 karakter.')
 			return
 		}
-		if (!desa.trim() || !alamat.trim()) {
+		if (!kecamatanPilih || !desa || !alamat.trim()) {
 			setErrorDetail('Desa/kelurahan dan alamat lokasi wajib diisi.')
 			return
 		}
@@ -124,17 +222,41 @@ export default function PengaduanBaruPage() {
 			return
 		}
 
-		// TODO: hubungkan ke backend nanti
-		setUploaded(true)
-		window.scrollTo({ top: 0, behavior: 'smooth' })
+		setSubmitting(true)
+		try {
+			const attachmentUrls = await unggahFoto()
+			const res = await createComplaint({
+				categoryId: pilih,
+				title: judul,
+				description: deskripsi,
+				districtId: kecamatanPilih,
+				subDistrictId: desa,
+				address: alamat,
+				incidentDate: tanggalKejadian,
+				attachmentUrls,
+				isAnonymous: anonim,
+				agreeStatement: pernyataan
+			})
+			if (!res.success) {
+				setErrorDetail(res.error)
+				return
+			}
+			setHasil(res.data)
+			window.scrollTo({ top: 0, behavior: 'smooth' })
+		} catch (err: unknown) {
+			setErrorDetail(
+				err instanceof Error ? err.message : 'Gagal mengirim pengaduan.'
+			)
+		} finally {
+			setSubmitting(false)
+		}
 	}
 
 	function resetForm() {
 		for (const item of foto) {
 			URL.revokeObjectURL(item.url)
 		}
-		setUploaded(false)
-		setPilih('Penerangan jalan')
+		setHasil(null)
 		setJudul('')
 		setDeskripsi('')
 		setDesa('')
@@ -143,8 +265,8 @@ export default function PengaduanBaruPage() {
 		setErrorDetail('')
 	}
 
-	if (uploaded) {
-		const privacyLabel = anonim
+	if (hasil) {
+		const privacyLabel = hasil.anonim
 			? 'Anonim (Identitas Disamarkan)'
 			: 'Publik Terverifikasi'
 
@@ -170,7 +292,7 @@ export default function PengaduanBaruPage() {
 								NOMOR TIKET PELACAKAN RESMI
 							</p>
 							<p className="mt-1.5 font-mono text-2xl font-bold tracking-tight text-gov-navy dark:text-foreground">
-								PGD-2610-0142
+								{hasil.id}
 							</p>
 							<p className="mt-1 text-xs text-muted-foreground">
 								Simpan nomor tiket ini untuk melacak status penanganan kapan
@@ -181,12 +303,16 @@ export default function PengaduanBaruPage() {
 						<dl className="mt-6 divide-y divide-border text-xs sm:text-sm">
 							<div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
 								<dt className="text-muted-foreground">Kategori</dt>
-								<dd className="font-semibold text-foreground">{pilih}</dd>
+								<dd className="font-semibold text-foreground">
+									{hasil.kategori}
+								</dd>
 							</div>
 							<div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
 								<dt className="text-muted-foreground">OPD Tujuan Disposisi</dt>
 								<dd className="font-semibold text-foreground">
-									{opdTujuan} Kab. Bandung
+									{hasil.opdTujuan
+										? `${hasil.opdTujuan} Kab. Bandung`
+										: OPD_BELUM_DITENTUKAN}
 								</dd>
 							</div>
 							<div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
@@ -198,15 +324,15 @@ export default function PengaduanBaruPage() {
 							<div className="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
 								<dt className="text-muted-foreground">Estimasi Standar SLA</dt>
 								<dd className="font-semibold text-primary">
-									Respons {slaInfo.responsHari} Hari · Selesai{' '}
-									{slaInfo.selesaiHari} Hari Kerja
+									Respons {hasil.slaResponsHari} Hari · Selesai{' '}
+									{hasil.slaSelesaiHari} Hari Kerja
 								</dd>
 							</div>
 						</dl>
 
 						<div className="mt-5 rounded-xl border border-blue-200 bg-blue-50/70 p-4 text-xs leading-relaxed text-blue-900 dark:border-blue-900/60 dark:bg-blue-950/30 dark:text-blue-200">
 							Tahap Selanjutnya: Petugas verifikator akan memeriksa kelengkapan
-							laporan dalam maksimal {slaInfo.responsHari} hari kerja dan
+							laporan dalam maksimal {hasil.slaResponsHari} hari kerja dan
 							mengirimkan notifikasi pembaruan ke email &amp; WhatsApp Anda.
 						</div>
 
@@ -226,7 +352,7 @@ export default function PengaduanBaruPage() {
 								Lihat Pengaduan Saya
 							</Link>
 							<Link
-								href="/pengaduan/PGD-2610-0142"
+								href={`/pengaduan/${hasil.id}`}
 								className={buttonVariants()}
 							>
 								Pantau Detail Tiket
@@ -287,14 +413,19 @@ export default function PengaduanBaruPage() {
 								1. Pilih Kategori Fasilitas Umum *
 							</p>
 							<div className="mt-2.5 flex flex-wrap gap-2">
-								{KATEGORI_PELAPORAN_ICON.map((k) => {
-									const aktif = pilih === k.nama
+								{kategoriList.length === 0 && (
+									<p className="text-xs text-muted-foreground">
+										Memuat kategori...
+									</p>
+								)}
+								{kategoriList.map((k) => {
+									const aktif = pilih === k.id
 									return (
 										<button
-											key={k.nama}
+											key={k.id}
 											type="button"
 											onClick={() => {
-												setPilih(k.nama)
+												setPilih(k.id)
 												setErrorDetail('')
 											}}
 											aria-pressed={aktif}
@@ -315,7 +446,7 @@ export default function PengaduanBaruPage() {
 												aria-hidden="true"
 											>
 												<title>{k.nama}</title>
-												<path d={k.ikon} />
+												{k.ikon && <path d={k.ikon} />}
 											</svg>
 											<span>{k.nama}</span>
 										</button>
@@ -335,7 +466,7 @@ export default function PengaduanBaruPage() {
 								value={judul}
 								onChange={(e) => setJudul(e.target.value)}
 								required
-								maxLength={100}
+								maxLength={200}
 								placeholder="Contoh: Lampu penerangan jalan padam di Jl. Raya Soreang"
 								className="mt-1.5 h-10 bg-background"
 							/>
@@ -375,6 +506,10 @@ export default function PengaduanBaruPage() {
 									onValueChange={(val) => {
 										if (val) setKecamatanPilih(val)
 									}}
+									items={kecamatanList.map((item) => ({
+										value: item.id,
+										label: item.nama
+									}))}
 								>
 									<SelectTrigger
 										id="kecamatan"
@@ -384,9 +519,9 @@ export default function PengaduanBaruPage() {
 									</SelectTrigger>
 									<SelectContent>
 										<SelectGroup>
-											{kecamatan.map((item) => (
-												<SelectItem key={item.value} value={item.label}>
-													{item.label}
+											{kecamatanList.map((item) => (
+												<SelectItem key={item.id} value={item.id}>
+													{item.nama}
 												</SelectItem>
 											))}
 										</SelectGroup>
@@ -398,15 +533,41 @@ export default function PengaduanBaruPage() {
 								<Label htmlFor="desa" className="text-xs font-bold">
 									Desa / Kelurahan *
 								</Label>
-								<Input
-									id="desa"
-									type="text"
+								<Select
 									value={desa}
-									onChange={(e) => setDesa(e.target.value)}
-									required
-									placeholder="Contoh: Pamekaran"
-									className="mt-1.5 h-10 bg-background"
-								/>
+									onValueChange={(val) => {
+										if (val) setDesa(val)
+									}}
+									items={kelurahanList.map((item) => ({
+										value: item.id,
+										label: item.nama
+									}))}
+									disabled={!kecamatanPilih || kelurahanList.length === 0}
+								>
+									<SelectTrigger
+										id="desa"
+										className="mt-1.5 h-10 w-full bg-background"
+									>
+										<SelectValue
+											placeholder={
+												!kecamatanPilih
+													? 'Pilih kecamatan dahulu'
+													: kelurahanList.length === 0
+														? 'Data desa/kelurahan belum tersedia'
+														: 'Pilih desa/kelurahan'
+											}
+										/>
+									</SelectTrigger>
+									<SelectContent>
+										<SelectGroup>
+											{kelurahanList.map((item) => (
+												<SelectItem key={item.id} value={item.id}>
+													{item.nama}
+												</SelectItem>
+											))}
+										</SelectGroup>
+									</SelectContent>
+								</Select>
 							</div>
 						</div>
 
@@ -436,6 +597,7 @@ export default function PengaduanBaruPage() {
 									type="date"
 									value={tanggalKejadian}
 									onChange={(e) => setTanggalKejadian(e.target.value)}
+									max={hariIni || undefined}
 									required
 									className="mt-1.5 h-10 bg-background"
 								/>
@@ -449,7 +611,7 @@ export default function PengaduanBaruPage() {
 								<input
 									ref={inputFoto}
 									type="file"
-									accept="image/*"
+									accept={Object.keys(ALLOWED_MIME_TO_EXT).join(',')}
 									multiple
 									className="sr-only"
 									onChange={tambahFoto}
@@ -553,8 +715,8 @@ export default function PengaduanBaruPage() {
 							>
 								Batal
 							</Link>
-							<Button type="submit" size="lg">
-								Kirim Pengaduan Resmi
+							<Button type="submit" size="lg" disabled={submitting}>
+								{submitting ? 'Mengirim...' : 'Kirim Pengaduan Resmi'}
 								<ArrowRight className="size-4" aria-hidden="true" />
 							</Button>
 						</div>
@@ -568,7 +730,7 @@ export default function PengaduanBaruPage() {
 							ESTIMASI SLA &amp; DISPOSISI OTOMATIS
 						</p>
 						<h2 className="mt-2 text-base font-bold text-foreground">
-							{pilih} · {opdTujuan}
+							{kategoriAktif?.nama ?? '-'} · {opdTujuan}
 						</h2>
 
 						<div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
