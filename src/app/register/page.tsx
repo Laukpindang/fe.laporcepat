@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import { GovBrandLockup } from '@/components/gov-emblem'
@@ -25,12 +26,12 @@ import {
 	SelectValue
 } from '@/components/ui/select'
 import { toast } from '@/components/ui/toast'
-import { kecamatan } from '@/const/kecamatan'
 import {
 	registerReporterSchema,
 	type TRegisterReporter
 } from '@/schemas/auth.schema'
 import { registerReporter } from '@/server/auth'
+import { getKecamatanList, type KecamatanOption } from '@/server/referensi'
 
 const registerSteps = [
 	{
@@ -49,6 +50,26 @@ const registerSteps = [
 
 export default function Register() {
 	const router = useRouter()
+	const [kecamatan, setKecamatan] = useState<KecamatanOption[]>([])
+
+	useEffect(() => {
+		let cancelled = false
+		getKecamatanList().then((res) => {
+			if (cancelled) return
+			if (res.success) {
+				setKecamatan(res.data)
+			} else {
+				toast.add({
+					title: 'Gagal memuat kecamatan',
+					description: res.error,
+					type: 'error'
+				})
+			}
+		})
+		return () => {
+			cancelled = true
+		}
+	}, [])
 
 	const { control, handleSubmit } = useForm<TRegisterReporter>({
 		resolver: zodResolver(registerReporterSchema),
@@ -266,6 +287,10 @@ export default function Register() {
 											<Select
 												value={field.value}
 												onValueChange={(val) => field.onChange(val ?? '')}
+												items={kecamatan.map((item) => ({
+													value: item.id,
+													label: item.nama
+												}))}
 											>
 												<SelectTrigger
 													id="kecamatan"
@@ -277,8 +302,8 @@ export default function Register() {
 												<SelectContent>
 													<SelectGroup>
 														{kecamatan.map((item) => (
-															<SelectItem key={item.value} value={item.value}>
-																{item.label}
+															<SelectItem key={item.id} value={item.id}>
+																{item.nama}
 															</SelectItem>
 														))}
 													</SelectGroup>
