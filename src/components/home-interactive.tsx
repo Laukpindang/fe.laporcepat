@@ -10,13 +10,22 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { type FormEvent, useMemo, useState } from 'react'
+import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { DUMMY_PENGADUAN, type Status_pengaduan } from '@/const/pengaduan'
+import type {
+	MapDistrictPin,
+	PengaduanUiStatus,
+	PublicComplaintItem
+} from '@/schemas/pengaduan.schema'
+import {
+	getPublicFeed,
+	getPublicMap,
+	trackComplaint
+} from '@/server/pengaduan'
 
-function statusBadgeVariant(status: Status_pengaduan) {
+function statusBadgeVariant(status: PengaduanUiStatus) {
 	switch (status) {
 		case 'Diterima':
 			return 'secondary' as const
@@ -35,26 +44,62 @@ export function QuickTicketTracker() {
 	const router = useRouter()
 	const [query, setQuery] = useState('')
 	const [submitted, setSubmitted] = useState(false)
+	const [matches, setMatches] = useState<PublicComplaintItem[]>([])
+	const [searching, setSearching] = useState(false)
+	const [searchError, setSearchError] = useState('')
+	const [contohTiket, setContohTiket] = useState<string | null>(null)
 
 	const trimmed = query.trim()
 
-	const matches = useMemo(() => {
-		if (!trimmed) return []
-		const q = trimmed.toLowerCase()
-		return DUMMY_PENGADUAN.filter(
-			(item) =>
-				item.id.toLowerCase().includes(q) ||
-				item.judul.toLowerCase().includes(q) ||
-				item.kecamatan.toLowerCase().includes(q) ||
-				item.kategori.toLowerCase().includes(q)
-		)
+	useEffect(() => {
+		let cancelled = false
+		getPublicFeed({ limit: 1 }).then((res) => {
+			if (!cancelled && res.success && res.data[0]) {
+				setContohTiket(res.data[0].id)
+			}
+		})
+		return () => {
+			cancelled = true
+		}
+	}, [])
+
+	useEffect(() => {
+		if (trimmed.length < 2) {
+			setMatches([])
+			setSearchError('')
+			return
+		}
+		let cancelled = false
+		setSearching(true)
+		const timer = setTimeout(async () => {
+			const res = await trackComplaint({ query: trimmed, limit: 3 })
+			if (cancelled) return
+			setSearching(false)
+			if (res.success) {
+				setMatches(res.data)
+				setSearchError('')
+			} else {
+				setMatches([])
+				setSearchError(res.error)
+			}
+		}, 350)
+		return () => {
+			cancelled = true
+			clearTimeout(timer)
+		}
 	}, [trimmed])
 
-	function handleSubmit(e: FormEvent<HTMLFormElement>) {
+	async function handleSubmit(e: FormEvent<HTMLFormElement>) {
 		e.preventDefault()
 		setSubmitted(true)
-		if (!trimmed) return
-		const exact = DUMMY_PENGADUAN.find(
+		if (trimmed.length < 2) return
+		const res = await trackComplaint({ query: trimmed, limit: 3 })
+		if (!res.success) {
+			setSearchError(res.error)
+			return
+		}
+		setMatches(res.data)
+		const exact = res.data.find(
 			(item) => item.id.toLowerCase() === trimmed.toLowerCase()
 		)
 		if (exact) {
@@ -106,7 +151,7 @@ export function QuickTicketTracker() {
 						setQuery(e.target.value)
 						if (submitted) setSubmitted(false)
 					}}
-					placeholder="Masukkan nomor tiket (contoh: PGD-2610-0142) atau kata kunci kecamatan..."
+					placeholder={`Masukkan nomor tiket${contohTiket ? ` (contoh: ${contohTiket})` : ''} atau kata kunci kecamatan...`}
 					className="h-11 flex-1 bg-background"
 					aria-label="Cari nomor tiket atau kecamatan"
 				/>
@@ -122,17 +167,29 @@ export function QuickTicketTracker() {
 
 			{(trimmed.length > 0 || submitted) && (
 				<div className="mt-4 border-t border-border pt-4">
-					{!trimmed ? (
+					{trimmed.length < 2 ? (
 						<p className="text-xs text-muted-foreground">
-							Masukkan nomor tiket seperti{' '}
-							<button
-								type="button"
-								onClick={() => setQuery('PGD-2610-0142')}
-								className="font-mono font-semibold text-primary underline-offset-4 hover:underline"
-							>
-								PGD-2610-0142
-							</button>{' '}
-							atau nama kecamatan seperti Soreang, Banjaran, atau Cileunyi.
+							Masukkan nomor tiket
+							{contohTiket && (
+								<>
+									{' '}
+									seperti{' '}
+									<button
+										type="button"
+										onClick={() => setQuery(contohTiket)}
+										className="font-mono font-semibold text-primary underline-offset-4 hover:underline"
+									>
+										{contohTiket}
+									</button>
+								</>
+							)}{' '}
+							atau minimal 2 huruf nama kecamatan, judul, atau kategori.
+						</p>
+					) : searching ? (
+						<p className="text-sm text-muted-foreground">Mencari pengaduan...</p>
+					) : searchError ? (
+						<p role="alert" className="text-sm text-destructive">
+							{searchError}
 						</p>
 					) : matches.length === 0 ? (
 						<p className="text-sm text-muted-foreground">
@@ -166,7 +223,7 @@ export function QuickTicketTracker() {
 										{item.judul}
 									</p>
 									<p className="text-xs text-muted-foreground">
-										Kec. {item.kecamatan} · {item.sisaSla}
+										Kec. {item.kecamatan} · {item.pelapor} · {item.sisaSla}
 									</p>
 								</Link>
 							))}
@@ -178,72 +235,86 @@ export function QuickTicketTracker() {
 	)
 }
 
-type DistrictPin = {
-	name: string
-	count: number
-	status: 'Diproses' | 'Diverifikasi' | 'Selesai'
-	priority?: boolean
-	dotClass: string
-	positionClass: string
+type MapFilter = 'Semua' | 'Diproses' | 'Diverifikasi' | 'Selesai'
+
+const MAP_FILTERS: MapFilter[] = ['Semua', 'Diproses', 'Diverifikasi', 'Selesai']
+
+const PIN_DOT_CLASS: Record<Exclude<MapFilter, 'Semua'>, string> = {
+	Diproses: 'bg-slate-500',
+	Diverifikasi: 'bg-gov-blue',
+	Selesai: 'bg-blue-400'
 }
 
-const DISTRICT_PINS: DistrictPin[] = [
-	{
-		name: 'Dayeuhkolot',
-		count: 12,
-		status: 'Diproses',
-		priority: true,
-		dotClass: 'bg-gov-navy',
-		positionClass: 'left-[48%] top-[22%]'
-	},
-	{
-		name: 'Soreang',
-		count: 14,
-		status: 'Diproses',
-		dotClass: 'bg-slate-500',
-		positionClass: 'left-[22%] top-[46%]'
-	},
-	{
-		name: 'Cileunyi',
-		count: 18,
-		status: 'Selesai',
-		dotClass: 'bg-blue-400',
-		positionClass: 'left-[72%] top-[36%]'
-	},
-	{
-		name: 'Banjaran',
-		count: 9,
-		status: 'Diverifikasi',
-		dotClass: 'bg-gov-blue',
-		positionClass: 'left-[44%] top-[69%]'
-	},
-	{
-		name: 'Baleendah',
-		count: 7,
-		status: 'Selesai',
-		dotClass: 'bg-blue-400',
-		positionClass: 'left-[64%] top-[59%]'
-	}
-]
+function pinCount(pin: MapDistrictPin, filter: MapFilter) {
+	return filter === 'Semua' ? pin.total : pin.perStatus[filter]
+}
 
-const MAP_FILTERS = ['Semua (31 Kec.)', 'Diproses', 'Diverifikasi', 'Selesai'] as const
+function dominantStatus(pin: MapDistrictPin) {
+	return (['Diproses', 'Diverifikasi', 'Selesai'] as const).reduce((a, b) =>
+		pin.perStatus[b] > pin.perStatus[a] ? b : a
+	)
+}
+
+/** Proyeksikan koordinat pin ke area peta berdasarkan sebaran data (menjauhi tombol zoom) */
+function pinPosition(pin: MapDistrictPin, pins: MapDistrictPin[]) {
+	const lats = pins.map((p) => p.latitude)
+	const lngs = pins.map((p) => p.longitude)
+	const [minLat, maxLat] = [Math.min(...lats), Math.max(...lats)]
+	const [minLng, maxLng] = [Math.min(...lngs), Math.max(...lngs)]
+	const x = maxLng > minLng ? (pin.longitude - minLng) / (maxLng - minLng) : 0.5
+	const y = maxLat > minLat ? (maxLat - pin.latitude) / (maxLat - minLat) : 0.5
+	return { left: `${12 + x * 70}%`, top: `${20 + y * 65}%` }
+}
 
 export function RegionalMapAndFeed() {
-	const [activeStatus, setActiveStatus] =
-		useState<(typeof MAP_FILTERS)[number]>('Semua (31 Kec.)')
+	const [activeStatus, setActiveStatus] = useState<MapFilter>('Semua')
 	const [selectedDistrict, setSelectedDistrict] = useState<string | null>(null)
 	const [zoom, setZoom] = useState(1)
+	const [pins, setPins] = useState<MapDistrictPin[]>([])
+	const [totalKecamatan, setTotalKecamatan] = useState<number | null>(null)
+	const [feed, setFeed] = useState<PublicComplaintItem[]>([])
+	const [feedLoading, setFeedLoading] = useState(true)
+	const [feedError, setFeedError] = useState('')
 
-	const filteredFeed = useMemo(() => {
-		return DUMMY_PENGADUAN.filter((item) => {
-			const statusMatch =
-				activeStatus === 'Semua (31 Kec.)' || item.status === activeStatus
-			const districtMatch =
-				!selectedDistrict ||
-				item.kecamatan.toLowerCase() === selectedDistrict.toLowerCase()
-			return statusMatch && districtMatch
+	useEffect(() => {
+		let cancelled = false
+		getPublicMap().then((res) => {
+			if (cancelled || !res.success) return
+			setPins(res.data.pins)
+			setTotalKecamatan(res.data.totalKecamatan)
 		})
+		return () => {
+			cancelled = true
+		}
+	}, [])
+
+	useEffect(() => {
+		let cancelled = false
+		setFeedLoading(true)
+		getPublicFeed({
+			status: activeStatus === 'Semua' ? undefined : activeStatus,
+			districtId: selectedDistrict ?? undefined,
+			limit: 3
+		}).then((res) => {
+			if (cancelled) return
+			setFeedLoading(false)
+			if (res.success) {
+				setFeed(res.data)
+				setFeedError('')
+			} else {
+				setFeed([])
+				setFeedError(res.error)
+			}
+		})
+		return () => {
+			cancelled = true
+		}
 	}, [activeStatus, selectedDistrict])
+
+	const selectedPin = useMemo(
+		() => pins.find((pin) => pin.districtId === selectedDistrict) ?? null,
+		[pins, selectedDistrict]
+	)
 
 	const handleZoomIn = () => setZoom((z) => Math.min(1.3, Number((z + 0.15).toFixed(2))))
 	const handleZoomOut = () => setZoom((z) => Math.max(1, Number((z - 0.15).toFixed(2))))
@@ -256,7 +327,9 @@ export function RegionalMapAndFeed() {
 			<div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
 				<div>
 					<p className="text-xs font-bold uppercase tracking-wider text-primary">
-						TRANSPARANSI WILAYAH · 31 KECAMATAN KABUPATEN BANDUNG
+						TRANSPARANSI WILAYAH ·{' '}
+						{totalKecamatan !== null ? `${totalKecamatan} ` : ''}KECAMATAN
+						KABUPATEN BANDUNG
 					</p>
 					<h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
 						Peta Sebaran &amp; Laporan Publik Terbaru
@@ -278,7 +351,9 @@ export function RegionalMapAndFeed() {
 										: 'border-border bg-card text-muted-foreground hover:border-foreground/30 hover:text-foreground'
 								}`}
 							>
-								{filter}
+								{filter === 'Semua' && totalKecamatan !== null
+									? `Semua (${totalKecamatan} Kec.)`
+									: filter}
 							</button>
 						)
 					})}
@@ -326,23 +401,23 @@ export function RegionalMapAndFeed() {
 								/>
 							</svg>
 
-							{DISTRICT_PINS.map((pin) => {
-								const isSelected = selectedDistrict === pin.name
-								const statusVisible =
-									activeStatus === 'Semua (31 Kec.)' ||
-									pin.status === activeStatus
+							{pins.map((pin) => {
+								const isSelected = selectedDistrict === pin.districtId
+								const count = pinCount(pin, activeStatus)
+								const statusVisible = count > 0
 
 								return (
 									<button
-										key={pin.name}
+										key={pin.districtId}
 										type="button"
 										onClick={() =>
 											setSelectedDistrict((prev) =>
-												prev === pin.name ? null : pin.name
+												prev === pin.districtId ? null : pin.districtId
 											)
 										}
 										aria-pressed={isSelected}
-										className={`absolute -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-semibold shadow-sm transition-all sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs ${pin.positionClass} ${
+										style={pinPosition(pin, pins)}
+										className={`absolute -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2 py-1 text-[11px] font-semibold shadow-sm transition-all sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs ${
 											isSelected
 												? 'z-20 scale-105 border-primary bg-primary text-primary-foreground ring-4 ring-primary/20'
 												: statusVisible
@@ -353,11 +428,17 @@ export function RegionalMapAndFeed() {
 										<span
 											aria-hidden="true"
 											className={`size-2 rounded-full ${
-												isSelected ? 'bg-white' : pin.dotClass
+												isSelected
+													? 'bg-white'
+													: PIN_DOT_CLASS[
+															activeStatus === 'Semua'
+																? dominantStatus(pin)
+																: activeStatus
+														]
 											}`}
 										/>
 										<span>
-											{pin.name} · {pin.count}
+											{pin.kecamatan} · {count}
 										</span>
 									</button>
 								)
@@ -401,10 +482,6 @@ export function RegionalMapAndFeed() {
 								<span className="size-2 rounded-full bg-blue-400" />
 								Selesai
 							</span>
-							<span className="inline-flex items-center gap-1.5">
-								<span className="size-2 rounded-full bg-gov-navy" />
-								Prioritas Banjir
-							</span>
 						</div>
 
 						{selectedDistrict && (
@@ -414,7 +491,7 @@ export function RegionalMapAndFeed() {
 								className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
 							>
 								<RotateCcw className="size-3" aria-hidden="true" />
-								Reset ({selectedDistrict})
+								Reset ({selectedPin?.kecamatan ?? 'wilayah'})
 							</button>
 						)}
 					</div>
@@ -438,7 +515,15 @@ export function RegionalMapAndFeed() {
 					</div>
 
 					<div className="mt-4 flex flex-1 flex-col gap-3">
-						{filteredFeed.length === 0 ? (
+						{feedLoading ? (
+							<p className="text-sm text-muted-foreground">
+								Memuat laporan publik...
+							</p>
+						) : feedError ? (
+							<p role="alert" className="text-sm text-destructive">
+								{feedError}
+							</p>
+						) : feed.length === 0 ? (
 							<div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 p-6 text-center">
 								<p className="text-sm font-semibold text-foreground">
 									Belum ada laporan untuk filter ini
@@ -449,7 +534,7 @@ export function RegionalMapAndFeed() {
 								</p>
 							</div>
 						) : (
-							filteredFeed.slice(0, 3).map((item) => (
+							feed.map((item) => (
 								<Link
 									key={item.id}
 									href={`/pengaduan/${item.id}`}
@@ -468,7 +553,7 @@ export function RegionalMapAndFeed() {
 										{item.judul}
 									</p>
 									<p className="mt-1 text-xs text-muted-foreground">
-										Pelapor: Warga Terverifikasi · Kec. {item.kecamatan} ·{' '}
+										Pelapor: {item.pelapor} · Kec. {item.kecamatan} ·{' '}
 										{item.sisaSla}
 									</p>
 								</Link>
