@@ -10,7 +10,10 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 
-import { QuickTicketTracker } from '@/components/home-interactive'
+import {
+	QuickTicketTracker,
+	RegionalMapAndFeed
+} from '@/components/home-interactive'
 import {
 	Accordion,
 	AccordionContent,
@@ -19,6 +22,10 @@ import {
 } from '@/components/ui/accordion'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
+import { getKategoriList } from '@/server/referensi'
+import { getPublicStats } from '@/server/pengaduan'
+
+export const dynamic = 'force-dynamic'
 
 const kanalResmi = [
 	{
@@ -49,7 +56,7 @@ const kanalResmi = [
 		badge: 'TRANSPARANSI',
 		variant: 'secondary' as const,
 		judul: 'Peta Pengaduan Wilayah',
-		isi: 'Pantau sebaran perbaikan fasilitas umum di 31 kecamatan.',
+		isi: 'Pantau sebaran perbaikan fasilitas umum di seluruh kecamatan.',
 		href: '#peta',
 		icon: MapPin
 	}
@@ -81,45 +88,6 @@ const alur = [
 		judul: 'Pantau Selesai',
 		isi: 'Pantau perubahan status real-time dan terima tanggapan resmi OPD.',
 		highlight: true
-	}
-]
-
-const kategori = [
-	{
-		nama: 'Jalan & Jembatan',
-		isi: 'Lubang, retak, jembatan rusak, dan marka jalan pudar.',
-		sla: 'SLA 14 HARI',
-		variant: 'tint' as const
-	},
-	{
-		nama: 'Penerangan Jalan',
-		isi: 'Lampu padam, tiang miring, dan kabel menjuntai.',
-		sla: 'SLA 7 HARI',
-		variant: 'secondary' as const
-	},
-	{
-		nama: 'Drainase & Banjir',
-		isi: 'Selokan tersumbat, genangan air, dan tanggul rusak.',
-		sla: 'SLA 7 HARI',
-		variant: 'tint' as const
-	},
-	{
-		nama: 'Taman & Ruang Terbuka',
-		isi: 'Fasilitas taman kota, lapangan, dan area publik warga.',
-		sla: 'SLA 10 HARI',
-		variant: 'secondary' as const
-	},
-	{
-		nama: 'Transportasi Umum',
-		isi: 'Halte, terminal, rambu lalu lintas, dan sarana angkutan.',
-		sla: 'SLA 14 HARI',
-		variant: 'tint' as const
-	},
-	{
-		nama: 'Kesehatan & Pendidikan',
-		isi: 'Puskesmas, posyandu, dan sarana sekolah negeri.',
-		sla: 'SLA 14 HARI',
-		variant: 'secondary' as const
 	}
 ]
 
@@ -188,9 +156,19 @@ const siaranGpr = [
 	}
 ]
 
-const counterDigits = ['1', '2', '.', '4', '8', '0']
+export default async function Home() {
+	const [statsRes, kategoriRes] = await Promise.all([
+		getPublicStats(),
+		getKategoriList()
+	])
+	const stats = statsRes.success ? statsRes.data : null
+	const kategori = kategoriRes.success ? kategoriRes.data : []
+	const totalDitangani = stats
+		? stats.totalDitangani.toLocaleString('id-ID')
+		: '-'
+	const counterDigits = totalDitangani.split('')
+	const kecamatanLabel = stats ? `${stats.totalKecamatan} Kecamatan` : 'Kecamatan'
 
-export default function Home() {
 	return (
 		<div className="flex flex-col">
 			{/* Band 1: Hero Banner */}
@@ -263,7 +241,7 @@ export default function Home() {
 									className="size-3.5 text-blue-300"
 									aria-hidden="true"
 								/>
-								31 Kecamatan Terlayani
+								{kecamatanLabel} Terlayani
 							</span>
 							<span className="inline-flex items-center gap-1.5">
 								<CheckCircle2
@@ -291,13 +269,13 @@ export default function Home() {
 						</div>
 
 						<div className="mt-5 flex flex-wrap items-center gap-4">
-							<span className="sr-only">12.480</span>
+							<span className="sr-only">{totalDitangani}</span>
 							<div
 								aria-hidden="true"
 								className="flex items-center gap-1.5"
 							>
 								{counterDigits.map((digit, index) =>
-									digit === '.' ? (
+									digit === '.' || digit === '-' ? (
 										<span
 											key={`sep-${index.toString()}`}
 											className="px-0.5 text-xl font-bold text-slate-400"
@@ -323,17 +301,27 @@ export default function Home() {
 
 						<div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-3 sm:gap-3">
 							<div className="rounded-xl border border-white/10 bg-[#091A36]/75 p-3.5">
-								<p className="text-xl font-bold text-white">91%</p>
+								<p className="text-xl font-bold text-white">
+									{stats?.persenSesuaiSla != null
+										? `${stats.persenSesuaiSla}%`
+										: '-'}
+								</p>
 								<p className="mt-1 text-[11px] text-slate-300">Sesuai SLA</p>
 							</div>
 							<div className="rounded-xl border border-white/10 bg-[#091A36]/75 p-3.5">
-								<p className="text-xl font-bold text-white">2,4 hari</p>
+								<p className="text-xl font-bold text-white">
+									{stats?.rataRataResponsHari != null
+										? `${stats.rataRataResponsHari.toLocaleString('id-ID')} hari`
+										: '-'}
+								</p>
 								<p className="mt-1 text-[11px] text-slate-300">
 									Rata-rata Respons
 								</p>
 							</div>
 							<div className="rounded-xl border border-white/10 bg-[#091A36]/75 p-3.5">
-								<p className="text-xl font-bold text-white">31</p>
+								<p className="text-xl font-bold text-white">
+									{stats ? stats.kecamatanAktif : '-'}
+								</p>
 								<p className="mt-1 text-[11px] text-slate-300">
 									Kecamatan Aktif
 								</p>
@@ -352,6 +340,9 @@ export default function Home() {
 			<div className="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-20">
 				<QuickTicketTracker />
 			</div>
+
+			{/* Peta Sebaran & Laporan Publik */}
+			<RegionalMapAndFeed />
 
 			{/* Official Channels Strip */}
 			<section className="mx-auto w-full max-w-[1440px] px-4 pb-16 pt-12 sm:px-8 lg:px-20">
@@ -465,21 +456,30 @@ export default function Home() {
 					</Link>
 				</div>
 
+				{kategori.length === 0 && (
+					<p className="mt-8 rounded-xl border border-dashed border-border bg-muted/30 p-6 text-center text-sm text-muted-foreground">
+						Data kategori pengaduan belum tersedia.
+					</p>
+				)}
 				<div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-					{kategori.map((item) => (
+					{kategori.map((item, index) => (
 						<Link
-							key={item.nama}
-							href="/pengaduan/baru"
+							key={item.id}
+							href={`/pengaduan/baru?kategori=${item.id}`}
 							className="group flex flex-col justify-between rounded-xl border border-border bg-card p-6 shadow-xs transition-all hover:border-primary/50 hover:shadow-md"
 						>
 							<div>
-								<Badge variant={item.variant}>{item.sla}</Badge>
+								<Badge variant={index % 2 === 0 ? 'tint' : 'secondary'}>
+									SLA {item.slaSelesaiHari} HARI
+								</Badge>
 								<h3 className="mt-3.5 text-base font-bold text-foreground">
 									{item.nama}
 								</h3>
-								<p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-									{item.isi}
-								</p>
+								{item.deskripsi && (
+									<p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+										{item.deskripsi}
+									</p>
+								)}
 							</div>
 							<span className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-primary transition-transform group-hover:translate-x-0.5">
 								Laporkan <span aria-hidden="true">→</span>
