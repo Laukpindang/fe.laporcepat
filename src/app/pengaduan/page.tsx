@@ -2,7 +2,7 @@
 
 import { Plus, Search } from 'lucide-react'
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,7 +14,12 @@ import {
 	TableHeader,
 	TableRow
 } from '@/components/ui/table'
-import { DUMMY_PENGADUAN, type Status_pengaduan } from '@/const/pengaduan'
+import { formatTanggal } from '@/lib/format-waktu'
+import type {
+	MyComplaintsResult,
+	PengaduanUiStatus
+} from '@/schemas/pengaduan.schema'
+import { getMyComplaints } from '@/server/pengaduan'
 
 const FILTER_TABS = [
 	'Semua',
@@ -25,7 +30,7 @@ const FILTER_TABS = [
 	'Ditolak'
 ] as const
 
-function statusBadgeVariant(status: Status_pengaduan) {
+function statusBadgeVariant(status: PengaduanUiStatus) {
 	switch (status) {
 		case 'Diterima':
 			return 'outline' as const
@@ -44,6 +49,9 @@ function slaTextStyle(sisaSla: string) {
 	if (sisaSla === 'Tepat waktu') {
 		return 'font-semibold text-primary'
 	}
+	if (sisaSla.startsWith('Terlambat')) {
+		return 'font-semibold text-destructive'
+	}
 	if (sisaSla.startsWith('1 ') || sisaSla.startsWith('2 ')) {
 		return 'font-semibold text-foreground'
 	}
@@ -53,28 +61,45 @@ function slaTextStyle(sisaSla: string) {
 export default function Pengaduan() {
 	const [status, setStatus] = useState<string>('Semua')
 	const [cari, setCari] = useState('')
+	const [data, setData] = useState<MyComplaintsResult | null>(null)
+	const [loading, setLoading] = useState(true)
+	const [error, setError] = useState('')
 
-	const hitung = useMemo(() => {
-		return DUMMY_PENGADUAN.reduce(
-			(acc: Record<string, number>, item) => {
-				acc[item.status] = (acc[item.status] || 0) + 1
-				return acc
-			},
-			{ Semua: DUMMY_PENGADUAN.length }
-		)
+	useEffect(() => {
+		let cancelled = false
+		getMyComplaints().then((res) => {
+			if (cancelled) return
+			setLoading(false)
+			if (res.success) {
+				setData(res.data)
+			} else {
+				setError(res.error)
+			}
+		})
+		return () => {
+			cancelled = true
+		}
 	}, [])
+
+	const items = data?.items ?? []
+	const hitung: Record<string, number> = {
+		Semua: data?.ringkasan.total ?? 0,
+		...data?.ringkasan.perStatus
+	}
 
 	const tampil = useMemo(() => {
 		const q = cari.trim().toLowerCase()
-		return DUMMY_PENGADUAN.filter(
+		return items.filter(
 			(p) =>
 				(status === 'Semua' || p.status === status) &&
 				(!q ||
-					`${p.judul} ${p.id} ${p.kategori} ${p.kecamatan} ${p.opd}`
+					`${p.judul} ${p.id} ${p.kategori} ${p.kecamatan} ${p.opd ?? ''}`
 						.toLowerCase()
 						.includes(q))
 		)
-	}, [status, cari])
+	}, [items, status, cari])
+
+	const persenTepatWaktu = data?.ringkasan.persenTepatWaktu ?? null
 
 	const ringkasan = [
 		{
@@ -94,8 +119,11 @@ export default function Pengaduan() {
 		},
 		{
 			label: 'Selesai Tepat Waktu',
-			nilai: hitung.Selesai || 0,
-			sublabel: '100% sesuai batas SLA',
+			nilai: data?.ringkasan.selesaiTepatWaktu ?? 0,
+			sublabel:
+				persenTepatWaktu === null
+					? 'Belum ada pengaduan selesai'
+					: `${persenTepatWaktu}% sesuai batas SLA`,
 			valueClass: 'text-primary'
 		},
 		{
@@ -199,13 +227,36 @@ export default function Pengaduan() {
 
 			{/* Ticket Table Card */}
 			<div className="mt-5 overflow-hidden rounded-2xl border border-border bg-card shadow-xs">
-				{tampil.length === 0 ? (
+				{loading ? (
+					<div className="px-6 py-16 text-center text-sm text-muted-foreground">
+						Memuat pengaduan Anda...
+					</div>
+				) : error ? (
+					<div className="px-6 py-16 text-center">
+						<p className="text-base font-semibold text-foreground">
+							Gagal memuat pengaduan
+						</p>
+						<p role="alert" className="mt-1.5 text-sm text-muted-foreground">
+							{error}
+						</p>
+						{error.startsWith('Unauthorized') && (
+							<Link
+								href="/login"
+								className={buttonVariants({ className: 'mt-4' })}
+							>
+								Masuk ke Akun
+							</Link>
+						)}
+					</div>
+				) : tampil.length === 0 ? (
 					<div className="px-6 py-16 text-center">
 						<p className="text-base font-semibold text-foreground">
 							Tidak ada pengaduan ditemukan
 						</p>
 						<p className="mt-1.5 text-sm text-muted-foreground">
-							Coba ubah filter status atau kata kunci pencarian.
+							{items.length === 0
+								? 'Anda belum pernah membuat pengaduan.'
+								: 'Coba ubah filter status atau kata kunci pencarian.'}
 						</p>
 					</div>
 				) : (
@@ -233,14 +284,15 @@ export default function Pengaduan() {
 										</Link>
 										<p className="mt-0.5 text-xs text-muted-foreground">
 											<span className="font-mono">{p.id}</span> · {p.kategori}
-											{p.anonim ? ' · Mode Anonim' : ''} · {p.tanggal}
+											{p.anonim ? ' · Mode Anonim' : ''} ·{' '}
+											{formatTanggal(p.tanggalMasuk)}
 										</p>
 									</TableCell>
 									<TableCell
 										data-label="OPD & Kec."
 										className="text-xs text-muted-foreground"
 									>
-										{p.opd} · Kec. {p.kecamatan}
+										{p.opd ?? 'Belum didisposisi'} · Kec. {p.kecamatan}
 									</TableCell>
 									<TableCell
 										data-label="Sisa SLA"
