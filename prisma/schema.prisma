@@ -33,6 +33,7 @@ enum ActivityType {
   KLARIFIKASI
   PENOLAKAN
   SELESAI
+  DITERIMA
 }
 
 // ==========================================
@@ -135,6 +136,7 @@ model District {
 
   reporterProfiles ReporterProfile[]
   complaints       Complaint[]
+  subDistricts     SubDistrict[]
 
   @@map("districts")
 }
@@ -142,6 +144,9 @@ model District {
 model SubDistrict {
   id   String @id @default(cuid()) @map("id")
   name String @map("name")
+
+  districtId String?   @map("district_id")
+  district   District? @relation(fields: [districtId], references: [id])
 
   complaints Complaint[]
 
@@ -155,8 +160,25 @@ model Department {
   isActive Boolean @default(true) @map("is_active")
 
   complaints Complaint[]
+  categories ComplaintCategory[]
 
   @@map("departments")
+}
+
+// Referensi kategori pengaduan beserta standar SLA & OPD tujuan bawaan (BE-02)
+model ComplaintCategory {
+  id                String  @id @default(cuid()) @map("id")
+  name              String  @unique @map("name")
+  description       String? @map("description")
+  icon              String? @map("icon")
+  slaResponseDays   Int     @map("sla_response_days")
+  slaResolutionDays Int     @map("sla_resolution_days")
+  isActive          Boolean @default(true) @map("is_active")
+
+  defaultDepartmentId String?     @map("default_department_id")
+  defaultDepartment   Department? @relation(fields: [defaultDepartmentId], references: [id])
+
+  @@map("complaint_categories")
 }
 
 model Complaint {
@@ -168,6 +190,7 @@ model Complaint {
   coordinates    String?  @map("coordinates")
   incidentDate   DateTime @map("incident_date")
   attachmentUrls String[] @map("attachment_urls")
+  isAnonymous    Boolean  @default(false) @map("is_anonymous")
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
