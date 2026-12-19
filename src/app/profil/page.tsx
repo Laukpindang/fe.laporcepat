@@ -10,7 +10,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { type FormEvent, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Field, FieldGroup, FieldLabel } from '@/components/ui/field'
@@ -26,8 +26,8 @@ import {
 import { toast } from '@/components/ui/toast'
 import { type Account, dummyAccounts } from '@/const/accounts'
 import { kecamatan } from '@/const/kecamatan'
-import { DUMMY_PENGADUAN } from '@/const/pengaduan'
 import { logout } from '@/server/auth'
+import { getMyComplaintSummary } from '@/server/pengaduan'
 
 function getInitials(name: string) {
 	return name
@@ -57,10 +57,20 @@ export default function ProfilePage() {
 	const [defaultAnonim, setDefaultAnonim] = useState(true)
 	const [notifEmailWa, setNotifEmailWa] = useState(true)
 
-	const totalLaporan = DUMMY_PENGADUAN.length
-	const selesaiSla = DUMMY_PENGADUAN.filter(
-		(item) => item.status === 'Selesai'
-	).length
+	const [totalLaporan, setTotalLaporan] = useState<number | string>('-')
+	const [selesaiSla, setSelesaiSla] = useState<number | string>('-')
+
+	useEffect(() => {
+		let cancelled = false
+		getMyComplaintSummary().then((res) => {
+			if (cancelled || !res.success) return
+			setTotalLaporan(res.data.total)
+			setSelesaiSla(res.data.selesaiTepatWaktu)
+		})
+		return () => {
+			cancelled = true
+		}
+	}, [])
 
 	const setMode = (edit: boolean) => {
 		setFormError('')
