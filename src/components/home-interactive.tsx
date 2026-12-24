@@ -9,12 +9,17 @@ import {
 	Search
 } from 'lucide-react'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { type FormEvent, useMemo, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { DUMMY_PENGADUAN, type Status_pengaduan } from '@/const/pengaduan'
+import type { Status_pengaduan } from '@/const/pengaduan'
+import type {
+	LacakPengaduan,
+	PengaduanPublik,
+	PetaKecamatan
+} from '@/schemas/pengaduan.schema'
+import { getPublicFeed, trackComplaint } from '@/server/pengaduan'
 
 function statusBadgeVariant(status: Status_pengaduan) {
 	switch (status) {
@@ -32,33 +37,38 @@ function statusBadgeVariant(status: Status_pengaduan) {
 }
 
 export function QuickTicketTracker() {
-	const router = useRouter()
 	const [query, setQuery] = useState('')
 	const [submitted, setSubmitted] = useState(false)
+	const [loading, setLoading] = useState(false)
+	const [error, setError] = useState('')
+	const [matches, setMatches] = useState<
+		Array<PengaduanPublik & Partial<Pick<LacakPengaduan, 'timeline'>>>
+	>([])
 
 	const trimmed = query.trim()
 
-	const matches = useMemo(() => {
-		if (!trimmed) return []
-		const q = trimmed.toLowerCase()
-		return DUMMY_PENGADUAN.filter(
-			(item) =>
-				item.id.toLowerCase().includes(q) ||
-				item.judul.toLowerCase().includes(q) ||
-				item.kecamatan.toLowerCase().includes(q) ||
-				item.kategori.toLowerCase().includes(q)
-		)
-	}, [trimmed])
-
-	function handleSubmit(e: FormEvent<HTMLFormElement>) {
+	async function handleSubmit(e: FormEvent<HTMLFormElement>) {
 		e.preventDefault()
 		setSubmitted(true)
+		setMatches([])
+		setError('')
 		if (!trimmed) return
-		const exact = DUMMY_PENGADUAN.find(
-			(item) => item.id.toLowerCase() === trimmed.toLowerCase()
-		)
-		if (exact) {
-			router.push(`/pengaduan/${exact.id}`)
+
+		setLoading(true)
+		try {
+			if (/^PGD-\d{4}-\d{4}$/i.test(trimmed)) {
+				const res = await trackComplaint(trimmed)
+				if (res.success) setMatches([res.data])
+				else setError(res.error)
+			} else {
+				const res = await getPublicFeed({ search: trimmed })
+				if (res.success) setMatches(res.data)
+				else setError(res.error)
+			}
+		} catch {
+			setError('Gagal melacak pengaduan')
+		} finally {
+			setLoading(false)
 		}
 	}
 
@@ -114,13 +124,14 @@ export function QuickTicketTracker() {
 					type="submit"
 					size="lg"
 					className="h-11 w-full shrink-0 px-6 sm:w-auto"
+					disabled={loading}
 				>
 					Lacak Pengaduan
 					<ArrowRight className="size-4" aria-hidden="true" />
 				</Button>
 			</form>
 
-			{(trimmed.length > 0 || submitted) && (
+			{submitted && (
 				<div className="mt-4 border-t border-border pt-4">
 					{!trimmed ? (
 						<p className="text-xs text-muted-foreground">
@@ -134,6 +145,10 @@ export function QuickTicketTracker() {
 							</button>{' '}
 							atau nama kecamatan seperti Soreang, Banjaran, atau Cileunyi.
 						</p>
+					) : loading ? (
+						<p className="text-sm text-muted-foreground">Mencari laporan...</p>
+					) : error && error !== 'Tiket tidak ditemukan' ? (
+						<p className="text-sm text-destructive">{error}</p>
 					) : matches.length === 0 ? (
 						<p className="text-sm text-muted-foreground">
 							Tiket atau laporan dengan kata kunci &ldquo;{trimmed}&rdquo; tidak
@@ -148,7 +163,7 @@ export function QuickTicketTracker() {
 						</p>
 					) : (
 						<div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-							{matches.slice(0, 3).map((item) => (
+							{matches.map((item) => (
 								<Link
 									key={item.id}
 									href={`/pengaduan/${item.id}`}
@@ -168,6 +183,14 @@ export function QuickTicketTracker() {
 									<p className="text-xs text-muted-foreground">
 										Kec. {item.kecamatan} · {item.sisaSla}
 									</p>
+									{item.timeline?.map((t) => (
+										<p
+											key={t.status + t.waktu}
+											className="text-xs text-muted-foreground"
+										>
+											{t.status} · {t.waktu}
+										</p>
+									))}
 								</Link>
 							))}
 						</div>
@@ -178,71 +201,45 @@ export function QuickTicketTracker() {
 	)
 }
 
-type DistrictPin = {
-	name: string
-	count: number
-	status: 'Diproses' | 'Diverifikasi' | 'Selesai'
-	priority?: boolean
-	dotClass: string
-	positionClass: string
-}
-
-const DISTRICT_PINS: DistrictPin[] = [
-	{
-		name: 'Dayeuhkolot',
-		count: 12,
-		status: 'Diproses',
-		priority: true,
-		dotClass: 'bg-gov-navy',
-		positionClass: 'left-[48%] top-[22%]'
-	},
-	{
-		name: 'Soreang',
-		count: 14,
-		status: 'Diproses',
-		dotClass: 'bg-slate-500',
-		positionClass: 'left-[22%] top-[46%]'
-	},
-	{
-		name: 'Cileunyi',
-		count: 18,
-		status: 'Selesai',
-		dotClass: 'bg-blue-400',
-		positionClass: 'left-[72%] top-[36%]'
-	},
-	{
-		name: 'Banjaran',
-		count: 9,
-		status: 'Diverifikasi',
-		dotClass: 'bg-gov-blue',
-		positionClass: 'left-[44%] top-[69%]'
-	},
-	{
-		name: 'Baleendah',
-		count: 7,
-		status: 'Selesai',
-		dotClass: 'bg-blue-400',
-		positionClass: 'left-[64%] top-[59%]'
-	}
+const DISTRICT_PINS = [
+	{ name: 'Dayeuhkolot', positionClass: 'left-[48%] top-[22%]' },
+	{ name: 'Soreang', positionClass: 'left-[22%] top-[46%]' },
+	{ name: 'Cileunyi', positionClass: 'left-[72%] top-[36%]' },
+	{ name: 'Banjaran', positionClass: 'left-[44%] top-[69%]' },
+	{ name: 'Baleendah', positionClass: 'left-[64%] top-[59%]' }
 ]
 
-const MAP_FILTERS = ['Semua (31 Kec.)', 'Diproses', 'Diverifikasi', 'Selesai'] as const
+const MAP_FILTERS = ['Semua (31 Kec.)', 'Diproses', 'Selesai'] as const
 
-export function RegionalMapAndFeed() {
+export function RegionalMapAndFeed({ peta }: { peta: PetaKecamatan[] }) {
 	const [activeStatus, setActiveStatus] =
 		useState<(typeof MAP_FILTERS)[number]>('Semua (31 Kec.)')
 	const [selectedDistrict, setSelectedDistrict] = useState<string | null>(null)
 	const [zoom, setZoom] = useState(1)
 
-	const filteredFeed = useMemo(() => {
-		return DUMMY_PENGADUAN.filter((item) => {
-			const statusMatch =
-				activeStatus === 'Semua (31 Kec.)' || item.status === activeStatus
-			const districtMatch =
-				!selectedDistrict ||
-				item.kecamatan.toLowerCase() === selectedDistrict.toLowerCase()
-			return statusMatch && districtMatch
+	const [feed, setFeed] = useState<PengaduanPublik[]>([])
+	const [feedState, setFeedState] = useState<'loading' | 'error' | 'ready'>(
+		'loading'
+	)
+
+	useEffect(() => {
+		let cancelled = false
+		setFeedState('loading')
+
+		getPublicFeed({
+			status: activeStatus === 'Semua (31 Kec.)' ? undefined : activeStatus,
+			kecamatan: selectedDistrict ?? undefined
 		})
+			.then((res) => {
+				if (cancelled) return
+				if (res.success) setFeed(res.data)
+				setFeedState(res.success ? 'ready' : 'error')
+			})
+			.catch(() => !cancelled && setFeedState('error'))
+
+		return () => {
+			cancelled = true
+		}
 	}, [activeStatus, selectedDistrict])
 
 	const handleZoomIn = () => setZoom((z) => Math.min(1.3, Number((z + 0.15).toFixed(2))))
@@ -251,7 +248,7 @@ export function RegionalMapAndFeed() {
 	return (
 		<section
 			id="peta"
-			className="mx-auto max-w-[1440px] px-4 py-16 sm:px-8 lg:px-20"
+			className="mx-auto w-full max-w-[1440px] px-4 py-16 sm:px-8 lg:px-20"
 		>
 			<div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
 				<div>
@@ -328,9 +325,19 @@ export function RegionalMapAndFeed() {
 
 							{DISTRICT_PINS.map((pin) => {
 								const isSelected = selectedDistrict === pin.name
-								const statusVisible =
-									activeStatus === 'Semua (31 Kec.)' ||
-									pin.status === activeStatus
+								const data = peta.find((item) => item.kecamatan === pin.name)
+								const diproses = data?.diproses ?? 0
+								const selesai = data?.selesai ?? 0
+								const count =
+									activeStatus === 'Diproses'
+										? diproses
+										: activeStatus === 'Selesai'
+											? selesai
+											: diproses + selesai
+								const dotClass =
+									activeStatus === 'Selesai' || diproses === 0
+										? 'bg-blue-400'
+										: 'bg-slate-500'
 
 								return (
 									<button
@@ -345,7 +352,7 @@ export function RegionalMapAndFeed() {
 										className={`absolute -translate-x-1/2 -translate-y-1/2 inline-flex items-center gap-1.5 rounded-full border px-2 py-1 text-[11px] font-semibold shadow-sm transition-all sm:gap-2 sm:px-3 sm:py-1.5 sm:text-xs ${pin.positionClass} ${
 											isSelected
 												? 'z-20 scale-105 border-primary bg-primary text-primary-foreground ring-4 ring-primary/20'
-												: statusVisible
+												: count > 0
 													? 'z-10 border-border bg-card text-foreground hover:border-primary/50 hover:shadow-md'
 													: 'z-0 border-border/60 bg-card/60 text-muted-foreground opacity-45'
 										}`}
@@ -353,11 +360,11 @@ export function RegionalMapAndFeed() {
 										<span
 											aria-hidden="true"
 											className={`size-2 rounded-full ${
-												isSelected ? 'bg-white' : pin.dotClass
+												isSelected ? 'bg-white' : dotClass
 											}`}
 										/>
 										<span>
-											{pin.name} · {pin.count}
+											{pin.name} · {count}
 										</span>
 									</button>
 								)
@@ -394,16 +401,8 @@ export function RegionalMapAndFeed() {
 								Diproses
 							</span>
 							<span className="inline-flex items-center gap-1.5">
-								<span className="size-2 rounded-full bg-gov-blue" />
-								Diverifikasi
-							</span>
-							<span className="inline-flex items-center gap-1.5">
 								<span className="size-2 rounded-full bg-blue-400" />
 								Selesai
-							</span>
-							<span className="inline-flex items-center gap-1.5">
-								<span className="size-2 rounded-full bg-gov-navy" />
-								Prioritas Banjir
 							</span>
 						</div>
 
@@ -438,7 +437,13 @@ export function RegionalMapAndFeed() {
 					</div>
 
 					<div className="mt-4 flex flex-1 flex-col gap-3">
-						{filteredFeed.length === 0 ? (
+						{feedState !== 'ready' ? (
+							<p className="text-sm text-muted-foreground">
+								{feedState === 'loading'
+									? 'Memuat laporan publik...'
+									: 'Gagal memuat laporan publik.'}
+							</p>
+						) : feed.length === 0 ? (
 							<div className="flex flex-1 flex-col items-center justify-center rounded-xl border border-dashed border-border bg-muted/30 p-6 text-center">
 								<p className="text-sm font-semibold text-foreground">
 									Belum ada laporan untuk filter ini
@@ -449,7 +454,7 @@ export function RegionalMapAndFeed() {
 								</p>
 							</div>
 						) : (
-							filteredFeed.slice(0, 3).map((item) => (
+							feed.map((item) => (
 								<Link
 									key={item.id}
 									href={`/pengaduan/${item.id}`}
@@ -468,7 +473,7 @@ export function RegionalMapAndFeed() {
 										{item.judul}
 									</p>
 									<p className="mt-1 text-xs text-muted-foreground">
-										Pelapor: Warga Terverifikasi · Kec. {item.kecamatan} ·{' '}
+										Pelapor: {item.pelapor} · Kec. {item.kecamatan} ·{' '}
 										{item.sisaSla}
 									</p>
 								</Link>
