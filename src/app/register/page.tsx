@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { ArrowLeft, ArrowRight, ShieldCheck } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { useEffect, useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 
 import { GovBrandLockup } from '@/components/gov-emblem'
@@ -25,12 +26,12 @@ import {
 	SelectValue
 } from '@/components/ui/select'
 import { toast } from '@/components/ui/toast'
-import { kecamatan } from '@/const/kecamatan'
 import {
 	registerReporterSchema,
 	type TRegisterReporter
 } from '@/schemas/auth.schema'
 import { registerReporter } from '@/server/auth'
+import { getKecamatanList } from '@/server/referensi'
 
 const registerSteps = [
 	{
@@ -49,8 +50,33 @@ const registerSteps = [
 
 export default function Register() {
 	const router = useRouter()
+	const [kecamatan, setKecamatan] = useState<
+		Array<{ value: string; label: string }>
+	>([])
 
-	const { control, handleSubmit } = useForm<TRegisterReporter>({
+	useEffect(() => {
+		const gagal = () =>
+			toast.add({
+				title: 'Terjadi Kesalahan',
+				description: 'Gagal memuat daftar kecamatan',
+				type: 'error'
+			})
+
+		getKecamatanList()
+			.then((res) => {
+				if (!res.success) return gagal()
+				setKecamatan(
+					res.data.map((item) => ({ value: item.id, label: item.nama }))
+				)
+			})
+			.catch(gagal)
+	}, [])
+
+	const {
+		control,
+		handleSubmit,
+		formState: { isSubmitting }
+	} = useForm<TRegisterReporter>({
 		resolver: zodResolver(registerReporterSchema),
 		defaultValues: {
 			name: '',
@@ -67,7 +93,7 @@ export default function Register() {
 	const onSubmit = async (data: TRegisterReporter) => {
 		const res = await registerReporter(data)
 		if (res.success) {
-			router.replace('/profile')
+			router.replace('/profil')
 		} else {
 			toast.add({
 				title: 'Terjadi Kesalahan',
@@ -264,6 +290,7 @@ export default function Register() {
 												Kecamatan Domisili *
 											</FieldLabel>
 											<Select
+												items={kecamatan}
 												value={field.value}
 												onValueChange={(val) => field.onChange(val ?? '')}
 											>
@@ -301,13 +328,13 @@ export default function Register() {
 									render={({ field, fieldState }) => (
 										<Field data-invalid={fieldState.invalid}>
 											<FieldLabel htmlFor="password">
-												Kata Sandi (Min. 6 Karakter) *
+												Kata Sandi (Min. 8 Karakter) *
 											</FieldLabel>
 											<Input
 												{...field}
 												id="password"
 												type="password"
-												placeholder="Minimal 6 karakter"
+												placeholder="Minimal 8 karakter"
 												className="h-10 bg-background"
 												aria-invalid={fieldState.invalid}
 												required
@@ -378,7 +405,12 @@ export default function Register() {
 							/>
 
 							<Field>
-								<Button type="submit" size="lg" className="h-10 w-full">
+								<Button
+									type="submit"
+									size="lg"
+									className="h-10 w-full"
+									disabled={isSubmitting}
+								>
 									Buat Akun Warga Resmi
 									<ArrowRight className="size-4" aria-hidden="true" />
 								</Button>
