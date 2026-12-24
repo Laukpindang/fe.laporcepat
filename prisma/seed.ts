@@ -4,7 +4,11 @@ import { hashPassword } from 'better-auth/crypto'
 import { dummyAccounts, dummyUsers } from '../src/const/accounts'
 import { kecamatan } from '../src/const/kecamatan'
 import { OPD_OPTIONS } from '../src/const/opd'
-import { DUMMY_PENGADUAN } from '../src/const/pengaduan'
+import {
+	DUMMY_PENGADUAN,
+	type PengaduanKategori,
+	SLA_STANDAR
+} from '../src/const/pengaduan'
 import { PrismaClient } from '../src/generated/prisma/client'
 
 const DATABASE_URL = process.env.DATABASE_URL
@@ -177,6 +181,30 @@ async function main() {
 			where: { code: dept.code },
 			update: { name: dept.name, isActive: dept.isActive },
 			create: dept
+		})
+	}
+
+	// Kategori pengaduan & standar SLA
+	const categoryDescriptions: Record<PengaduanKategori, string> = {
+		'Jalan & jembatan': 'Lubang, retak, jembatan rusak, dan marka jalan pudar.',
+		'Penerangan jalan': 'Lampu padam, tiang miring, dan kabel menjuntai.',
+		'Drainase & banjir': 'Selokan tersumbat, genangan air, dan tanggul rusak.',
+		'Taman & ruang terbuka':
+			'Fasilitas taman kota, lapangan, dan area publik warga.',
+		'Transportasi umum':
+			'Halte, terminal, rambu lalu lintas, dan sarana angkutan.',
+		'Kesehatan & pendidikan': 'Puskesmas, posyandu, dan sarana sekolah negeri.'
+	}
+	for (const [name, sla] of Object.entries(SLA_STANDAR)) {
+		const category = {
+			description: categoryDescriptions[name as PengaduanKategori],
+			responseDays: sla.responsHari,
+			resolutionDays: sla.selesaiHari
+		}
+		await db.complaintCategory.upsert({
+			where: { name },
+			update: category,
+			create: { name, ...category }
 		})
 	}
 
@@ -360,6 +388,7 @@ async function main() {
 		await db.complaint.upsert({
 			where: { id: c.id },
 			update: {
+				createdAt: c.incidentDate,
 				departmentId: c.departmentId
 			},
 			create: {
@@ -370,6 +399,7 @@ async function main() {
 				address: c.address,
 				coordinates: c.coordinates,
 				incidentDate: c.incidentDate,
+				createdAt: c.incidentDate,
 				attachmentUrls: c.attachmentUrls,
 				reporterId: c.reporterId,
 				districtId: c.districtId,
@@ -383,6 +413,7 @@ async function main() {
 			update: {
 				status: c.status,
 				priority: c.priority,
+				createdAt: c.incidentDate,
 				lastResponseAt: c.lastResponseAt,
 				finishedAt: c.finishedAt
 			},
@@ -390,6 +421,7 @@ async function main() {
 				complaintId: c.id,
 				status: c.status,
 				priority: c.priority,
+				createdAt: c.incidentDate,
 				lastResponseAt: c.lastResponseAt,
 				finishedAt: c.finishedAt
 			}
@@ -436,6 +468,7 @@ async function main() {
 				address: mock.lokasi,
 				incidentDate: createdAt,
 				createdAt,
+				isAnonymous: mock.anonim,
 				reporterId: pelapor.id,
 				districtId: getDistrictId(mock.kecamatan),
 				subDistrictId: `sub-demo-${district.value}`,
@@ -450,6 +483,7 @@ async function main() {
 				incidentDate: createdAt,
 				createdAt,
 				attachmentUrls: [],
+				isAnonymous: mock.anonim,
 				reporterId: pelapor.id,
 				districtId: getDistrictId(mock.kecamatan),
 				subDistrictId: `sub-demo-${district.value}`,
@@ -524,9 +558,68 @@ async function main() {
 				complaintId: 'PGD-2610-0151',
 				actorId: petugas.id,
 				activityType: 'DISPOSISI',
-				note: 'Laporan valid dan didisposisikan ke Dinas Kesehatan.'
+				note: 'Laporan valid dan didisposisikan ke Dinas Kesehatan.',
+				createdAt: new Date('2026-10-14T09:30:00+07:00')
 			}
 		})
+	}
+
+	// 6. Riwayat contoh, sumber linimasa pengaduan
+	const seededComplaints = await db.complaint.findMany({
+		where: {
+			id: { in: [...complaintsData, ...DUMMY_PENGADUAN].map((c) => c.id) },
+			histories: { none: { activityType: 'DITERIMA' } }
+		},
+		include: { condition: true, department: true, histories: true }
+	})
+	for (const c of seededComplaints) {
+		const { status, lastResponseAt, finishedAt } = c.condition ?? {}
+		await db.complaintHistory.create({
+			data: {
+				complaintId: c.id,
+				actorId: c.reporterId,
+				activityType: 'DITERIMA',
+				note: `Laporan diterima sistem dengan nomor tiket ${c.id}.`,
+				createdAt: c.createdAt
+			}
+		})
+		if (
+			(status === 'DIPROSES' || status === 'SELESAI') &&
+			lastResponseAt &&
+			c.histories.length === 0
+		) {
+			await db.complaintHistory.create({
+				data: {
+					complaintId: c.id,
+					actorId: petugas.id,
+					activityType: 'DISPOSISI',
+					note: `Laporan valid dan didisposisikan ke ${c.department?.name}.`,
+					createdAt: lastResponseAt
+				}
+			})
+		}
+		if (status === 'SELESAI' && finishedAt) {
+			await db.complaintHistory.create({
+				data: {
+					complaintId: c.id,
+					actorId: petugas.id,
+					activityType: 'SELESAI',
+					note: 'Penanganan selesai.',
+					createdAt: finishedAt
+				}
+			})
+		}
+		if (status === 'DITOLAK') {
+			await db.complaintHistory.create({
+				data: {
+					complaintId: c.id,
+					actorId: petugas.id,
+					activityType: 'PENOLAKAN',
+					note: 'Laporan ditolak oleh verifikator.',
+					createdAt: finishedAt ?? lastResponseAt ?? c.createdAt
+				}
+			})
+		}
 	}
 
 	console.log('Seed BE-04 berhasil dijalankan.')
