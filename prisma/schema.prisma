@@ -28,6 +28,7 @@ enum Priority {
 }
 
 enum ActivityType {
+  DITERIMA
   VERIFIKASI
   DISPOSISI
   KLARIFIKASI
@@ -159,6 +160,16 @@ model Department {
   @@map("departments")
 }
 
+model ComplaintCategory {
+  id             String  @id @default(cuid()) @map("id")
+  name           String  @unique @map("name")
+  description    String? @map("description")
+  responseDays   Int     @map("response_days")
+  resolutionDays Int     @map("resolution_days")
+
+  @@map("complaint_categories")
+}
+
 model Complaint {
   id             String   @id @default(cuid()) @map("id")
   category       String   @map("category")
@@ -168,6 +179,7 @@ model Complaint {
   coordinates    String?  @map("coordinates")
   incidentDate   DateTime @map("incident_date")
   attachmentUrls String[] @map("attachment_urls")
+  isAnonymous    Boolean  @default(true) @map("is_anonymous")
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
