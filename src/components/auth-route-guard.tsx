@@ -13,13 +13,26 @@ interface AuthRouteGuardProps {
 	children: ReactNode
 }
 
+function getClientRoleHomePath(role: string): string {
+	switch (role) {
+		case 'ADMIN':
+			return '/admin'
+		case 'OPD':
+			return '/petugas'
+		case 'PELAPOR':
+			return '/profil'
+		default:
+			return '/'
+	}
+}
+
 export function AuthRouteGuard({
 	allowedRoles,
 	children
 }: AuthRouteGuardProps) {
 	const pathname = usePathname()
 	const router = useRouter()
-	const [unauthorized, setUnauthorized] = useState(false)
+	const [redirectTarget, setRedirectTarget] = useState<string | null>(null)
 	const allowedRolesKey = allowedRoles.join(',')
 
 	const verifySession = useCallback(async () => {
@@ -33,7 +46,7 @@ export function AuthRouteGuard({
 			if (res.error) {
 				const status = (res.error as { status?: number }).status
 				if (status === 401 || status === 403) {
-					setUnauthorized(true)
+					setRedirectTarget('/login')
 				}
 				return
 			}
@@ -41,8 +54,13 @@ export function AuthRouteGuard({
 			const user = res.data?.user as { role?: string | null } | undefined
 			const role = user?.role ?? ''
 
-			if (!user || !permittedRoles.includes(role)) {
-				setUnauthorized(true)
+			if (!user) {
+				setRedirectTarget('/login')
+				return
+			}
+
+			if (!permittedRoles.includes(role)) {
+				setRedirectTarget(getClientRoleHomePath(role))
 			}
 		} catch {
 			// Abaikan gangguan jaringan sementara agar tidak memutus sesi sah
@@ -81,17 +99,19 @@ export function AuthRouteGuard({
 	}, [verifySession])
 
 	useEffect(() => {
-		if (!unauthorized) return
+		if (!redirectTarget) return
 
-		router.replace('/login')
+		router.replace(redirectTarget)
 		const fallbackTimer = window.setTimeout(() => {
-			window.location.replace('/login')
+			window.location.replace(redirectTarget)
 		}, 1200)
 
 		return () => window.clearTimeout(fallbackTimer)
-	}, [unauthorized, router])
+	}, [redirectTarget, router])
 
-	if (unauthorized) {
+	if (redirectTarget) {
+		const isLoginRedirect = redirectTarget === '/login'
+
 		return (
 			<div
 				role="alertdialog"
@@ -110,14 +130,15 @@ export function AuthRouteGuard({
 						Akses Tidak Diizinkan
 					</h1>
 					<p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-						Sesi Anda tidak valid atau Anda tidak memiliki izin untuk mengakses
-						halaman ini. Mengalihkan ke halaman masuk...
+						{isLoginRedirect
+							? 'Sesi Anda tidak valid atau telah berakhir. Mengalihkan ke halaman masuk...'
+							: 'Anda tidak memiliki izin untuk mengakses halaman ini. Mengalihkan ke halaman utama Anda...'}
 					</p>
 					<Link
-						href="/login"
+						href={redirectTarget}
 						className={buttonVariants({ size: 'lg', className: 'mt-6 w-full' })}
 					>
-						Masuk ke Akun
+						{isLoginRedirect ? 'Masuk ke Akun' : 'Ke Halaman Utama'}
 					</Link>
 				</div>
 			</div>
