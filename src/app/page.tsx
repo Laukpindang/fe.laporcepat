@@ -23,7 +23,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { getKategoriList } from '@/server/referensi'
-import { getPublicStats } from '@/server/pengaduan'
+import { getPublicMap, getPublicStats } from '@/server/pengaduan'
 
 export const dynamic = 'force-dynamic'
 
@@ -157,12 +157,14 @@ const siaranGpr = [
 ]
 
 export default async function Home() {
-	const [statsRes, kategoriRes] = await Promise.all([
+	const [statsRes, kategoriRes, petaRes] = await Promise.all([
 		getPublicStats(),
-		getKategoriList()
+		getKategoriList(),
+		getPublicMap()
 	])
 	const stats = statsRes.success ? statsRes.data : null
 	const kategori = kategoriRes.success ? kategoriRes.data : []
+	const peta = petaRes.success ? petaRes.data : []
 	const totalDitangani = stats
 		? stats.totalDitangani.toLocaleString('id-ID')
 		: '-'
@@ -342,7 +344,7 @@ export default async function Home() {
 			</div>
 
 			{/* Peta Sebaran & Laporan Publik */}
-			<RegionalMapAndFeed />
+			<RegionalMapAndFeed peta={peta} />
 
 			{/* Official Channels Strip */}
 			<section className="mx-auto w-full max-w-[1440px] px-4 pb-16 pt-12 sm:px-8 lg:px-20">

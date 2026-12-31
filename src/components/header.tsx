@@ -41,11 +41,18 @@ function HeaderInner() {
 				? 'petugas'
 				: 'masyarakat'
 		: null
+	const userName = session?.user.name ?? ''
+	const userInitials = userName
+		.split(' ')
+		.filter(Boolean)
+		.slice(0, 2)
+		.map((part) => part[0].toUpperCase())
+		.join('')
 
+	// Login/registrasi/logout berjalan di server action, jadi sesi di client
+	// perlu dimuat ulang setiap pindah halaman
 	useEffect(() => {
-		if (pathname.startsWith('/admin')) {
-			void refetchSession()
-		}
+		if (pathname) void refetchSession()
 	}, [pathname, refetchSession])
 
 	const handleLogout = async () => {
@@ -323,9 +330,9 @@ function HeaderInner() {
 										className="hidden items-center gap-2 rounded-full border border-border bg-secondary/60 py-1 pr-3 pl-1 text-xs font-medium text-foreground transition-colors hover:bg-secondary sm:inline-flex"
 									>
 										<span className="flex size-7 items-center justify-center rounded-full bg-gov-navy text-[11px] font-bold text-white">
-											PV
+											{userInitials}
 										</span>
-										<span>Budi Santoso · Verifikator</span>
+										<span>{userName} · Verifikator</span>
 									</Link>
 									<Button
 										variant="outline"
@@ -344,9 +351,9 @@ function HeaderInner() {
 										className="hidden items-center gap-2 rounded-full border border-border bg-secondary/60 py-1 pr-3 pl-1 text-xs font-medium text-foreground transition-colors hover:bg-secondary sm:inline-flex"
 									>
 										<span className="flex size-7 items-center justify-center rounded-full bg-gov-navy text-[11px] font-bold text-white">
-											AD
+											{userInitials}
 										</span>
-										<span>Hendra Gunawan · Admin</span>
+										<span>{userName} · Admin</span>
 									</Link>
 									<Button
 										variant="outline"
@@ -365,9 +372,9 @@ function HeaderInner() {
 										className="hidden items-center gap-2 rounded-full border border-border bg-secondary/60 py-1 pr-3 pl-1 text-xs font-medium text-foreground transition-colors hover:bg-secondary sm:inline-flex"
 									>
 										<span className="flex size-7 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
-											TS
+											{userInitials}
 										</span>
-										<span>Tatang S.</span>
+										<span>{userName}</span>
 									</Link>
 									<Button
 										variant="outline"
@@ -497,15 +504,11 @@ function HeaderInner() {
 											className="flex items-center gap-3 rounded-xl border border-border bg-muted/40 p-3 text-xs font-semibold text-foreground"
 										>
 											<span className="flex size-8 items-center justify-center rounded-full bg-gov-navy text-xs font-bold text-white">
-												{isPetugasSession ? 'PV' : isAdminSession ? 'AD' : 'TS'}
+												{userInitials}
 											</span>
 											<div className="min-w-0">
 												<p className="truncate font-bold">
-													{isPetugasSession
-														? 'Budi Santoso'
-														: isAdminSession
-															? 'Hendra Gunawan'
-															: 'Tatang Sudrajat'}
+													{userName}
 												</p>
 												<p className="text-[11px] font-normal text-muted-foreground">
 													{isPetugasSession
