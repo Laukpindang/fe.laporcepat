@@ -1,20 +1,15 @@
-import { redirect } from 'next/navigation'
 import type { ReactNode } from 'react'
-import { requirePetugasSession } from '@/server/verifikasi'
+import { AuthRouteGuard } from '@/components/auth-route-guard'
+import { requireRouteRole } from '@/lib/route-guard'
 
 export default async function PetugasLayout({
 	children
 }: {
 	children: ReactNode
 }) {
-	const authCheck = await requirePetugasSession()
+	await requireRouteRole(['ADMIN', 'OPD'])
 
-	if (!authCheck.success) {
-		if (authCheck.error.startsWith('Unauthorized')) {
-			redirect('/login')
-		}
-		redirect('/')
-	}
-
-	return <>{children}</>
+	return (
+		<AuthRouteGuard allowedRoles={['ADMIN', 'OPD']}>{children}</AuthRouteGuard>
+	)
 }

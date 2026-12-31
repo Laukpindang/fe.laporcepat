@@ -1,23 +1,13 @@
-import { headers } from 'next/headers'
-import { redirect } from 'next/navigation'
-import { auth } from '@/lib/auth'
+import type { ReactNode } from 'react'
+import { AuthRouteGuard } from '@/components/auth-route-guard'
+import { requireRouteRole } from '@/lib/route-guard'
 
 export default async function AdminLayout({
 	children
 }: {
-	children: React.ReactNode
+	children: ReactNode
 }) {
-	const session = await auth.api.getSession({
-		headers: await headers()
-	})
-	const role = (session?.user as { role?: string } | undefined)?.role
+	await requireRouteRole(['ADMIN'])
 
-	if (!session?.user) {
-		redirect('/login')
-	}
-	if (role !== 'ADMIN') {
-		redirect('/')
-	}
-
-	return children
+	return <AuthRouteGuard allowedRoles={['ADMIN']}>{children}</AuthRouteGuard>
 }
