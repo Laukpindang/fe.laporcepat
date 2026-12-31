@@ -1,25 +1,52 @@
+import { useId } from 'react'
+
 export function GovShieldIcon({ className }: { className?: string }) {
+	const gradientId = useId()
+
 	return (
 		<svg
-			viewBox="0 0 44 46"
+			viewBox="0 0 64 64"
 			fill="none"
 			xmlns="http://www.w3.org/2000/svg"
 			className={className}
 			aria-hidden="true"
 		>
-			<title>Lambang Pemerintah Kabupaten Bandung</title>
+			<title>Logo LaporCepat Pemerintah Kabupaten Bandung</title>
+			<defs>
+				<linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+					<stop offset="0%" stopColor="#0B2245" />
+					<stop offset="100%" stopColor="#1D4ED8" />
+				</linearGradient>
+			</defs>
+			<rect
+				x="4"
+				y="4"
+				width="56"
+				height="56"
+				rx="15"
+				fill={`url(#${gradientId})`}
+				stroke="#3B82F6"
+				strokeOpacity="0.55"
+				strokeWidth="2"
+			/>
+			<path d="M16 16 H24.5 V39.5 H46 V48 H16 Z" fill="#FFFFFF" />
+			<line
+				x1="31.5"
+				y1="32.5"
+				x2="45"
+				y2="19"
+				stroke="#FACC15"
+				strokeWidth="6.2"
+				strokeLinecap="round"
+			/>
 			<path
-				d="M22 2.5L39 8.5V22.2C39 32.8 31.6 40.3 22 43.5C12.4 40.3 5 32.8 5 22.2V8.5L22 2.5Z"
-				fill="#1D4ED8"
-				stroke="#EAB308"
-				strokeWidth="2.2"
+				d="M35 18 H46 V29"
+				fill="none"
+				stroke="#FACC15"
+				strokeWidth="6.2"
+				strokeLinecap="round"
 				strokeLinejoin="round"
 			/>
-			<path
-				d="M9.5 29.5L16.8 18.8L22.2 25.2L27.4 17.5L34.5 29.5C31.7 34.4 27.3 37.8 22 39.6C16.7 37.8 12.3 34.4 9.5 29.5Z"
-				fill="#16A34A"
-			/>
-			<circle cx="22" cy="11.5" r="3" fill="#FACC15" />
 		</svg>
 	)
 }

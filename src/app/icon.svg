@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+	<defs>
+		<linearGradient id="laporcepat-lc-bg" x1="0" y1="0" x2="1" y2="1">
+			<stop offset="0%" stop-color="#0B2245" />
+			<stop offset="100%" stop-color="#1D4ED8" />
+		</linearGradient>
+	</defs>
+	<rect x="4" y="4" width="56" height="56" rx="15" fill="url(#laporcepat-lc-bg)" stroke="#3B82F6" stroke-opacity="0.55" stroke-width="2" />
+	<path d="M16 16 H24.5 V39.5 H46 V48 H16 Z" fill="#FFFFFF" />
+	<line x1="31.5" y1="32.5" x2="45" y2="19" stroke="#FACC15" stroke-width="6.2" stroke-linecap="round" />
+	<path d="M35 18 H46 V29" fill="none" stroke="#FACC15" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
