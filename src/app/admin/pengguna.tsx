@@ -70,6 +70,7 @@ function getInitials(name: string) {
 
 export default function AdminPengguna() {
 	const [users, setUsers] = useState<User[]>([])
+	const [currentUserId, setCurrentUserId] = useState<string | null>(null)
 	const [memuat, setMemuat] = useState(true)
 	const [cari, setCari] = useState('')
 	const [peran, setPeran] = useState('Semua peran')
@@ -90,6 +91,7 @@ export default function AdminPengguna() {
 		getAdminUsers().then((result) => {
 			if (!active) return
 			if (result.success) {
+				setCurrentUserId(result.currentUserId)
 				setUsers(result.data)
 			} else {
 				setPesan(result.error)
@@ -126,6 +128,12 @@ export default function AdminPengguna() {
 	const hitungPeran = (p: string) => users.filter((u) => u.peran === p)
 
 	async function ubahPeran(id: string | number, baru: string) {
+		if (currentUserId && String(id) === currentUserId) {
+			info(
+				'Anda tidak dapat mengubah peran akun administrator yang sedang digunakan.'
+			)
+			return
+		}
 		const role =
 			baru === 'Admin' ? 'ADMIN' : baru === 'Petugas' ? 'OPD' : 'PELAPOR'
 		const result = await updateAdminUserRole({ id: String(id), role })
@@ -141,6 +149,12 @@ export default function AdminPengguna() {
 	}
 
 	async function toggleAktif(u: User) {
+		if (currentUserId && String(u.id) === currentUserId) {
+			info(
+				'Anda tidak dapat mengubah status akun administrator yang sedang digunakan.'
+			)
+			return
+		}
 		const result = await setAdminUserActive({
 			id: String(u.id),
 			isActive: !u.aktif
@@ -508,73 +522,99 @@ export default function AdminPengguna() {
 								</TableCell>
 							</TableRow>
 						)}
-						{activeUsers.map((u) => (
-							<TableRow key={u.id}>
-								<TableCell data-label="Pengguna" className="py-3.5">
-									<div className="flex items-center gap-3">
-										<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-primary">
-											{getInitials(u.nama)}
-										</span>
-										<div className="min-w-0 text-left">
-											<p className="truncate font-semibold text-foreground">
-												{u.nama}
-											</p>
-											<p className="truncate text-xs text-muted-foreground">
-												{u.email}
-											</p>
+						{activeUsers.map((u) => {
+							const isSelf =
+								currentUserId !== null && String(u.id) === currentUserId
+							return (
+								<TableRow key={u.id}>
+									<TableCell data-label="Pengguna" className="py-3.5">
+										<div className="flex items-center gap-3">
+											<span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-bold text-primary">
+												{getInitials(u.nama)}
+											</span>
+											<div className="min-w-0 text-left">
+												<div className="flex items-center gap-2">
+													<p className="truncate font-semibold text-foreground">
+														{u.nama}
+													</p>
+													{isSelf && (
+														<Badge variant="outline" className="text-[10px]">
+															Anda
+														</Badge>
+													)}
+												</div>
+												<p className="truncate text-xs text-muted-foreground">
+													{u.email}
+												</p>
+											</div>
 										</div>
-									</div>
-								</TableCell>
+									</TableCell>
 
-								<TableCell data-label="Peran">
-									<Select
-										value={u.peran}
-										onValueChange={(val) => {
-											if (val) ubahPeran(u.id, val)
-										}}
-										aria-label={`Peran ${u.nama}`}
+									<TableCell data-label="Peran">
+										<Select
+											value={u.peran}
+											disabled={isSelf}
+											onValueChange={(val) => {
+												if (val) ubahPeran(u.id, val)
+											}}
+											aria-label={`Peran ${u.nama}`}
+										>
+											<SelectTrigger
+												disabled={isSelf}
+												title={
+													isSelf
+														? 'Peran akun yang sedang digunakan tidak dapat diubah'
+														: undefined
+												}
+												className="h-8 w-full bg-background text-xs font-semibold sm:w-36"
+											>
+												<SelectValue />
+											</SelectTrigger>
+											<SelectContent>
+												<SelectGroup>
+													<SelectLabel>Peran</SelectLabel>
+													{peranList.map((p) => (
+														<SelectItem key={p} value={p}>
+															{p}
+														</SelectItem>
+													))}
+												</SelectGroup>
+											</SelectContent>
+										</Select>
+									</TableCell>
+
+									<TableCell data-label="Status">
+										<Badge variant={u.aktif ? 'tint' : 'secondary'}>
+											{u.aktif ? 'Aktif' : 'Nonaktif'}
+										</Badge>
+									</TableCell>
+
+									<TableCell
+										data-label="Bergabung"
+										className="text-xs text-muted-foreground"
 									>
-										<SelectTrigger className="h-8 w-full bg-background text-xs font-semibold sm:w-36">
-											<SelectValue />
-										</SelectTrigger>
-										<SelectContent>
-											<SelectGroup>
-												<SelectLabel>Peran</SelectLabel>
-												{peranList.map((p) => (
-													<SelectItem key={p} value={p}>
-														{p}
-													</SelectItem>
-												))}
-											</SelectGroup>
-										</SelectContent>
-									</Select>
-								</TableCell>
+										{u.bergabung}
+									</TableCell>
 
-								<TableCell data-label="Status">
-									<Badge variant={u.aktif ? 'tint' : 'secondary'}>
-										{u.aktif ? 'Aktif' : 'Nonaktif'}
-									</Badge>
-								</TableCell>
-
-								<TableCell
-									data-label="Bergabung"
-									className="text-xs text-muted-foreground"
-								>
-									{u.bergabung}
-								</TableCell>
-
-								<TableCell data-label="Tindakan" className="sm:text-right">
-									<Button
-										type="button"
-										size="sm"
-										variant={u.aktif ? 'outline' : 'secondary'}
-										onClick={() => toggleAktif(u)}
-									>
-										{u.aktif ? 'Nonaktifkan' : 'Aktifkan'}
-									</Button>
-								</TableCell>
-							</TableRow>
-						))}
+									<TableCell data-label="Tindakan" className="sm:text-right">
+										<Button
+											type="button"
+											size="sm"
+											variant={u.aktif ? 'outline' : 'secondary'}
+											disabled={isSelf}
+											title={
+												isSelf
+													? 'Status akun yang sedang digunakan tidak dapat diubah'
+													: undefined
+											}
+											onClick={() => toggleAktif(u)}
+										>
+											{u.aktif ? 'Nonaktifkan' : 'Aktifkan'}
+										</Button>
+									</TableCell>
+								</TableRow>
+							)
+						})}
 					</TableBody>
 				</Table>
 

@@ -467,6 +467,7 @@ export async function getAdminUsers() {
 
 	return {
 		success: true as const,
+		currentUserId: authorized.userId,
 		data: users.map((user) => ({
 			id: user.id,
 			nama: user.name,
@@ -500,6 +501,14 @@ export async function updateAdminUserRole(input: {
 		return { success: false as const, error: 'Peran akun tidak valid' }
 	}
 
+	if (authorized.userId === input.id) {
+		return {
+			success: false as const,
+			error:
+				'Anda tidak dapat mengubah peran akun administrator yang sedang digunakan'
+		}
+	}
+
 	await db.user.update({
 		where: { id: input.id },
 		data: { role: input.role as Role }
@@ -515,11 +524,11 @@ export async function setAdminUserActive(input: {
 	const authorized = await requireAdmin()
 	if (!authorized.success) return authorized
 
-	if (authorized.userId === input.id && !input.isActive) {
+	if (authorized.userId === input.id) {
 		return {
 			success: false as const,
 			error:
-				'Anda tidak dapat menonaktifkan akun administrator yang sedang digunakan'
+				'Anda tidak dapat mengubah status akun administrator yang sedang digunakan'
 		}
 	}
 
