@@ -10,10 +10,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 
-import {
-	QuickTicketTracker,
-	RegionalMapAndFeed
-} from '@/components/home-interactive'
+import { QuickTicketTracker } from '@/components/home-interactive'
 import {
 	Accordion,
 	AccordionContent,
@@ -22,8 +19,8 @@ import {
 } from '@/components/ui/accordion'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
+import { getPublicStats } from '@/server/pengaduan'
 import { getKategoriList } from '@/server/referensi'
-import { getPublicMap, getPublicStats } from '@/server/pengaduan'
 
 export const dynamic = 'force-dynamic'
 
@@ -55,9 +52,9 @@ const kanalResmi = [
 	{
 		badge: 'TRANSPARANSI',
 		variant: 'secondary' as const,
-		judul: 'Peta Pengaduan Wilayah',
-		isi: 'Pantau sebaran perbaikan fasilitas umum di seluruh kecamatan.',
-		href: '#peta',
+		judul: 'Lacak Status Pengaduan',
+		isi: 'Pantau perkembangan perbaikan fasilitas umum di seluruh kecamatan.',
+		href: '#lacak',
 		icon: MapPin
 	}
 ]
@@ -157,14 +154,12 @@ const siaranGpr = [
 ]
 
 export default async function Home() {
-	const [statsRes, kategoriRes, petaRes] = await Promise.all([
+	const [statsRes, kategoriRes] = await Promise.all([
 		getPublicStats(),
-		getKategoriList(),
-		getPublicMap()
+		getKategoriList()
 	])
 	const stats = statsRes.success ? statsRes.data : null
 	const kategori = kategoriRes.success ? kategoriRes.data : []
-	const peta = petaRes.success ? petaRes.data : []
 	const totalDitangani = stats
 		? stats.totalDitangani.toLocaleString('id-ID')
 		: '-'
@@ -342,9 +337,6 @@ export default async function Home() {
 			<div className="mx-auto w-full max-w-[1440px] px-4 sm:px-8 lg:px-20">
 				<QuickTicketTracker />
 			</div>
-
-			{/* Peta Sebaran & Laporan Publik */}
-			<RegionalMapAndFeed peta={peta} />
 
 			{/* Official Channels Strip */}
 			<section className="mx-auto w-full max-w-[1440px] px-4 pb-16 pt-12 sm:px-8 lg:px-20">

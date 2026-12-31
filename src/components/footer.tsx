@@ -107,11 +107,6 @@ export default function Footer() {
 									</Link>
 								</li>
 								<li>
-									<Link href="/#peta" className="hover:text-white">
-										Peta Sebaran Wilayah
-									</Link>
-								</li>
-								<li>
 									<Link href="/login" className="hover:text-white">
 										Masuk Portal Warga &amp; Petugas
 									</Link>
