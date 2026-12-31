@@ -26,7 +26,11 @@ function HeaderInner() {
 	const pathname = usePathname() || '/'
 	const searchParams = useSearchParams()
 	const router = useRouter()
-	const { data: session, refetch: refetchSession } = authClient.useSession()
+	const {
+		data: session,
+		isPending: isSessionPending,
+		refetch: refetchSession
+	} = authClient.useSession()
 	const [drawerOpen, setDrawerOpen] = useState(false)
 
 	const drawerRef = useRef<HTMLDialogElement>(null)
@@ -50,10 +54,23 @@ function HeaderInner() {
 		.join('')
 
 	// Login/registrasi/logout berjalan di server action, jadi sesi di client
-	// perlu dimuat ulang setiap pindah halaman
+	// perlu dimuat ulang setiap pindah halaman atau saat profil diperbarui
 	useEffect(() => {
 		if (pathname) void refetchSession()
 	}, [pathname, refetchSession])
+
+	useEffect(() => {
+		const handleSessionUpdated = () => {
+			void refetchSession()
+		}
+		window.addEventListener('laporcepat:session-updated', handleSessionUpdated)
+		return () => {
+			window.removeEventListener(
+				'laporcepat:session-updated',
+				handleSessionUpdated
+			)
+		}
+	}, [refetchSession])
 
 	const handleLogout = async () => {
 		const res = await logout()
@@ -332,7 +349,9 @@ function HeaderInner() {
 										<span className="flex size-7 items-center justify-center rounded-full bg-gov-navy text-[11px] font-bold text-white">
 											{userInitials}
 										</span>
-										<span>{userName} · Verifikator</span>
+										<span className="max-w-[180px] truncate">
+											{userName} · Verifikator
+										</span>
 									</Link>
 									<Button
 										variant="outline"
@@ -353,7 +372,9 @@ function HeaderInner() {
 										<span className="flex size-7 items-center justify-center rounded-full bg-gov-navy text-[11px] font-bold text-white">
 											{userInitials}
 										</span>
-										<span>{userName} · Admin</span>
+										<span className="max-w-[180px] truncate">
+											{userName} · Admin
+										</span>
 									</Link>
 									<Button
 										variant="outline"
@@ -374,7 +395,7 @@ function HeaderInner() {
 										<span className="flex size-7 items-center justify-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground">
 											{userInitials}
 										</span>
-										<span>{userName}</span>
+										<span className="max-w-[180px] truncate">{userName}</span>
 									</Link>
 									<Button
 										variant="outline"
@@ -386,6 +407,11 @@ function HeaderInner() {
 										Keluar
 									</Button>
 								</>
+							) : isSessionPending ? (
+								<div
+									aria-hidden="true"
+									className="hidden h-8 w-36 rounded-full bg-muted/60 sm:block"
+								/>
 							) : (
 								<div className="hidden items-center gap-2 sm:flex">
 									<Link
@@ -507,9 +533,7 @@ function HeaderInner() {
 												{userInitials}
 											</span>
 											<div className="min-w-0">
-												<p className="truncate font-bold">
-													{userName}
-												</p>
+												<p className="truncate font-bold">{userName}</p>
 												<p className="text-[11px] font-normal text-muted-foreground">
 													{isPetugasSession
 														? 'Petugas Verifikator'
